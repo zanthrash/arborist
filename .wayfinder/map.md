@@ -36,6 +36,7 @@ A v1 spec for a well-designed, intuitive terminal app (Go + Bubble Tea, macOS) t
 - [What gets scanned and shown by default](007-scan-scope-defaults.md): home + TUIOS path, git metadata finds the rest; skip tool clones & submodules; walk every launch + `r`; optional TOML config (5 keys, README-documented); UI buckets Ready to clean / Needs a look / Protected.
 - [Performance budget](008-performance-budget.md): hard — cached open ≤150 ms, keys ≤50 ms; goals — first rows 1 s / full 5 s, refresh 1.5 s, PRs 3 s (`offline` / `no auth` states), <150 MB, git jobs ≤ cores.
 - [How to undo a cleanup](009-restore-flow.md): `U` steps back one batch at a time (30 days), pre-checked confirm; each item restores fully or not at all, never overwrites; hidden refs keep commits; jsonl history log.
+- [Can the app move folders to the Trash and back without special permissions](012-trash-access.md): yes — NSFileManager via purego (log returned path), os.Rename back; no FDA/prompt; brew tap + `go install` need no notarization.
 
 ## Not yet specified
 
