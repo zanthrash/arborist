@@ -34,6 +34,7 @@ A v1 spec for a well-designed, intuitive terminal app (Go + Bubble Tea, macOS) t
 - [What the TUI looks and feels like](005-tui-layout-prototype.md): lazygit-style three panes (groups | items | details); shared keys s/g/a/x + confirm box with skip/force.
 - [Edge cases for what's cleanable and protected](006-cleanable-edge-cases.md): row = branch+worktree, worst status wins; 14 statuses in Cleanable / Review / Protected buckets; "clean all" only takes Cleanable; one force per row, never on Protected.
 - [What gets scanned and shown by default](007-scan-scope-defaults.md): home + TUIOS path, git metadata finds the rest; skip tool clones & submodules; walk every launch + `r`; optional TOML config (5 keys, README-documented); UI buckets Ready to clean / Needs a look / Protected.
+- [Performance budget](008-performance-budget.md): hard — cached open ≤150 ms, keys ≤50 ms; goals — first rows 1 s / full 5 s, refresh 1.5 s, PRs 3 s (`offline` / `no auth` states), <150 MB, git jobs ≤ cores.
 
 ## Not yet specified
 
