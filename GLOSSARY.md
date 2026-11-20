@@ -8,9 +8,9 @@
 
 **Status** — the one label a row shows (e.g. Merged, Closed unmerged, Local only). Each status sits in one bucket: Cleanable, Review, or Protected.
 
-**Cleanable** — safe to clean, picked by "clean all": PR merged, or every commit already in the default branch. A closed-but-unmerged PR is _not_ Cleanable.
+**Cleanable** — safe to clean, picked by "clean all"; shown as **Ready to clean**: PR merged, or every commit already in the default branch. A closed-but-unmerged PR is _not_ Cleanable.
 
-**Review** — can be cleaned only when picked by hand, sometimes only with force. Never picked by "clean all".
+**Review** — can be cleaned only when picked by hand, sometimes only with force. Never picked by "clean all". Shown as **Needs a look**.
 
 **Protected** — never cleaned, even with force: main worktree, default branch, branch checked out in the main worktree, protected branch names.
 
@@ -22,3 +22,5 @@
 
 **Unpushed** — a branch with commits that are on no remote and not in the default branch.
 _Avoid_: using "dirty" for this.
+
+**Scan root** — a folder walked to find repos (default: home, minus `~/Library`, plus the TUIOS worktree folder). Worktrees outside roots are still found through their repo.

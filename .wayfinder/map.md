@@ -33,13 +33,11 @@ A v1 spec for a well-designed, intuitive terminal app (Go + Bubble Tea, macOS) t
 - [How to tell a worktree is in use](004-in-use-detection.md): one libproc cwd snapshot (~2 ms) + prefix match; lsof fallback; Claude session files for labels; git lock is its own badge.
 - [What the TUI looks and feels like](005-tui-layout-prototype.md): lazygit-style three panes (groups | items | details); shared keys s/g/a/x + confirm box with skip/force.
 - [Edge cases for what's cleanable and protected](006-cleanable-edge-cases.md): row = branch+worktree, worst status wins; 14 statuses in Cleanable / Review / Protected buckets; "clean all" only takes Cleanable; one force per row, never on Protected.
+- [What gets scanned and shown by default](007-scan-scope-defaults.md): home + TUIOS path, git metadata finds the rest; skip tool clones & submodules; walk every launch + `r`; optional TOML config (5 keys, README-documented); UI buckets Ready to clean / Needs a look / Protected.
 
 ## Not yet specified
 
-- Performance budget: target time for first scan and cached open.
-- Restore flow: is there an in-app "undo last cleanup", or just the SHA log.
-- Install/distribution (brew tap? `go install`?).
-- Final spec assembly once the frontier is clear.
+- (none — remaining work is ticketed)
 
 ## Out of scope
 
