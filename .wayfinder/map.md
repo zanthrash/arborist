@@ -38,10 +38,11 @@ A v1 spec for a well-designed, intuitive terminal app (Go + Bubble Tea, macOS) t
 - [How to undo a cleanup](009-restore-flow.md): `U` steps back one batch at a time (30 days), pre-checked confirm; each item restores fully or not at all, never overwrites; hidden refs keep commits; jsonl history log.
 - [Can the app move folders to the Trash and back without special permissions](012-trash-access.md): yes — NSFileManager via purego (log returned path), os.Rename back; no FDA/prompt; brew tap + `go install` need no notarization.
 - [App name and how it's installed](010-install-and-name.md): **arborist** / `arb`; repo zanthrash/arborist (personal); GoReleaser → brew tap zanthrash/homebrew-tap + `go install`; no notarization v1.
+- [Assemble the v1 spec](011-assemble-spec.md): done → `docs/spec-v1.md`, 15 sections + 14 build slices; way to destination clear.
 
 ## Not yet specified
 
-- (none — remaining work is ticketed)
+- (none — map complete)
 
 ## Out of scope
 
