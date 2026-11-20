@@ -15,7 +15,7 @@ A v1 spec for a well-designed, intuitive terminal app (Go + Bubble Tea, macOS) t
 - Settled at charting:
   - Form: TUI, lazygit-style; must be intuitive and polished.
   - Stack: Go + Bubble Tea.
-  - Cleanable = PR merged/closed OR all commits in default branch.
+  - Cleanable = PR merged OR all commits in default branch (closed-unmerged is Review; see edge-case ticket).
   - Scope: all local branches in every discovered repo, not just worktree ones.
   - Forge: GitHub only via `gh`.
   - Cleanup: worktree folder → macOS Trash, `git worktree prune`, delete local branch; remote delete opt-in (off). Dirty refuses unless forced. Log deleted branch tip SHAs for restore.
@@ -32,6 +32,7 @@ A v1 spec for a well-designed, intuitive terminal app (Go + Bubble Tea, macOS) t
 - [How to get PR state and detect merged branches](003-pr-and-merge-detection.md): batched GraphQL via go-gh (≤100/call); owner filter + tip-vs-headRefOid check; git cherry + squash patch-id for offline merge detection; origin/HEAD for default branch.
 - [How to tell a worktree is in use](004-in-use-detection.md): one libproc cwd snapshot (~2 ms) + prefix match; lsof fallback; Claude session files for labels; git lock is its own badge.
 - [What the TUI looks and feels like](005-tui-layout-prototype.md): lazygit-style three panes (groups | items | details); shared keys s/g/a/x + confirm box with skip/force.
+- [Edge cases for what's cleanable and protected](006-cleanable-edge-cases.md): row = branch+worktree, worst status wins; 14 statuses in Cleanable / Review / Protected buckets; "clean all" only takes Cleanable; one force per row, never on Protected.
 
 ## Not yet specified
 

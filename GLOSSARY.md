@@ -4,8 +4,21 @@
 
 **Branch** — a local git branch in a discovered repo, with or without a worktree.
 
-**Cleanable** — a branch or worktree whose PR is merged/closed, or whose commits are all already in the default branch.
+**Row** — one branch plus its worktree, if any. Its status is the worse of the two.
+
+**Status** — the one label a row shows (e.g. Merged, Closed unmerged, Local only). Each status sits in one bucket: Cleanable, Review, or Protected.
+
+**Cleanable** — safe to clean, picked by "clean all": PR merged, or every commit already in the default branch. A closed-but-unmerged PR is _not_ Cleanable.
+
+**Review** — can be cleaned only when picked by hand, sometimes only with force. Never picked by "clean all".
+
+**Protected** — never cleaned, even with force: main worktree, default branch, branch checked out in the main worktree, protected branch names.
 
 **Cleanup** — removing a worktree folder and deleting its local branch; remote branch deletion is opt-in.
 
-**Dirty** — has uncommitted or unpushed changes. Cleanup refuses dirty items unless forced.
+**Force** — the user's explicit override that lets a Review row with Dirty, Unpushed, locked, or in-use state be cleaned. Never overrides Protected.
+
+**Dirty** — a worktree with uncommitted changes or untracked files (ignored files don't count).
+
+**Unpushed** — a branch with commits that are on no remote and not in the default branch.
+_Avoid_: using "dirty" for this.
