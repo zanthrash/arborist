@@ -3,7 +3,7 @@ title: Assemble the v1 spec
 labels: [wayfinder:task]
 status: open
 assignee:
-blocked_by: [008, 009, 010]
+blocked_by: [008, 009, 010, 012]
 parent: map
 ---
 
