@@ -24,3 +24,7 @@
 _Avoid_: using "dirty" for this.
 
 **Scan root** — a folder walked to find repos (default: home, minus `~/Library`, plus the TUIOS worktree folder). Worktrees outside roots are still found through their repo.
+
+**Batch** — the rows cleaned by one confirm. Undo works on a whole batch.
+
+**Undo** — putting a batch back as it was: worktree folders back from the Trash, branches re-created at their old commit. Guaranteed for 30 days.
