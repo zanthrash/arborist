@@ -27,6 +27,7 @@ A v1 spec for a well-designed, intuitive terminal app (Go + Bubble Tea, macOS) t
 
 ## Decisions so far
 
+- [Where AI tools put worktrees](001-tool-worktree-locations.md): most tools use a tool-named path → ordered overridable rules; sibling-style tools (wt, cmux, manual) need heuristics; TUIOS lives in ~/Library; find worktrees via repo git metadata, not just the walk.
 - [How to tell a worktree is in use](004-in-use-detection.md): one libproc cwd snapshot (~2 ms) + prefix match; lsof fallback; Claude session files for labels; git lock is its own badge.
 
 ## Not yet specified
