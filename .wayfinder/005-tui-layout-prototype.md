@@ -2,7 +2,7 @@
 title: What the TUI looks and feels like
 labels: [wayfinder:prototype]
 status: open
-assignee:
+assignee: zanthrash
 blocked_by: []
 parent: map
 ---
