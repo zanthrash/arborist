@@ -3,7 +3,9 @@ title: "Real rows from fast-pass walk and git worktree metadata"
 id: "002"
 status: pending
 priority: high
+effort: large
 type: feature
+dependencies: ["001"]
 tags: ["afk"]
 created_at: "2026-11-20"
 ---

@@ -3,7 +3,9 @@ title: "PR state via GitHub GraphQL"
 id: "006"
 status: pending
 priority: high
+effort: medium
 type: feature
+dependencies: ["005"]
 tags: ["afk"]
 created_at: "2026-11-20"
 ---

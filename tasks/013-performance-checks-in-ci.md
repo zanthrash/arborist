@@ -3,7 +3,9 @@ title: "Performance checks in CI"
 id: "013"
 status: pending
 priority: medium
+effort: medium
 type: chore
+dependencies: ["003"]
 tags: ["afk"]
 created_at: "2026-11-20"
 ---

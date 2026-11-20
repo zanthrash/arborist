@@ -3,7 +3,9 @@ title: "Creator tags and config file"
 id: "008"
 status: pending
 priority: medium
+effort: medium
 type: feature
+dependencies: ["005"]
 tags: ["afk"]
 created_at: "2026-11-20"
 ---

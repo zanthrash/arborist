@@ -3,7 +3,9 @@ title: "Cleanup: confirm box, force, Trash, branch delete, history log"
 id: "010"
 status: pending
 priority: critical
+effort: large
 type: feature
+dependencies: ["007", "009"]
 tags: ["hitl"]
 created_at: "2026-11-20"
 ---

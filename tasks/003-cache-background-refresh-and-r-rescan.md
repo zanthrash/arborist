@@ -3,7 +3,9 @@ title: "Cache, background refresh and r rescan"
 id: "003"
 status: pending
 priority: high
+effort: medium
 type: feature
+dependencies: ["002"]
 tags: ["afk"]
 created_at: "2026-11-20"
 ---

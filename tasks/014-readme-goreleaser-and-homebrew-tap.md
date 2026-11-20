@@ -3,7 +3,9 @@ title: "README, GoReleaser and Homebrew tap"
 id: "014"
 status: pending
 priority: medium
+effort: medium
 type: chore
+dependencies: ["011", "012"]
 tags: ["hitl"]
 created_at: "2026-11-20"
 ---

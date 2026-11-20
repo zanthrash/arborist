@@ -3,7 +3,9 @@ title: "Sort, group, mark and async disk size"
 id: "009"
 status: pending
 priority: medium
+effort: medium
 type: feature
+dependencies: ["005"]
 tags: ["afk"]
 created_at: "2026-11-20"
 ---

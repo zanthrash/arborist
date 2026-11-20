@@ -3,7 +3,9 @@ title: "Default branch, offline merge check, statuses and buckets"
 id: "005"
 status: pending
 priority: critical
+effort: large
 type: feature
+dependencies: ["004"]
 tags: ["afk"]
 created_at: "2026-11-20"
 ---

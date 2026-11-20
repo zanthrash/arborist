@@ -3,7 +3,9 @@ title: "arb skeleton: three-pane TUI with fake rows"
 id: "001"
 status: pending
 priority: high
+effort: medium
 type: feature
+dependencies: []
 tags: ["afk"]
 created_at: "2026-11-20"
 ---

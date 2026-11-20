@@ -3,7 +3,9 @@ title: "delete_remote option"
 id: "011"
 status: pending
 priority: low
+effort: small
 type: feature
+dependencies: ["008", "010"]
 tags: ["afk"]
 created_at: "2026-11-20"
 ---

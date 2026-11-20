@@ -3,7 +3,9 @@ title: "Undo last batch with U"
 id: "012"
 status: pending
 priority: high
+effort: large
 type: feature
+dependencies: ["010"]
 tags: ["hitl"]
 created_at: "2026-11-20"
 ---
