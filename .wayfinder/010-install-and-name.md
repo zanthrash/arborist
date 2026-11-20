@@ -2,7 +2,7 @@
 title: App name and how it's installed
 labels: [wayfinder:grilling]
 status: open
-assignee:
+assignee: zanthrash
 blocked_by: []
 parent: map
 ---
