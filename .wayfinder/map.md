@@ -1,0 +1,41 @@
+---
+title: Worktree & branch cleanup TUI
+labels: [wayfinder:map]
+status: open
+---
+
+## Destination
+
+A v1 spec for a well-designed, intuitive terminal app (Go + Bubble Tea, macOS) that scans home for git worktrees/branches, shows their metadata, sorts/groups them, and cleans them up safely — ready to split into build tasks.
+
+## Notes
+
+- Domain: git worktrees/branches, GitHub via `gh`. Terms in `/GLOSSARY.md`.
+- Skills: grilling + domain-modeling for HITL; research for AFK; prototype for UI.
+- Settled at charting:
+  - Form: TUI, lazygit-style; must be intuitive and polished.
+  - Stack: Go + Bubble Tea.
+  - Cleanable = PR merged/closed OR all commits in default branch.
+  - Scope: all local branches in every discovered repo, not just worktree ones.
+  - Forge: GitHub only via `gh`.
+  - Cleanup: worktree folder → macOS Trash, `git worktree prune`, delete local branch; remote delete opt-in (off). Dirty refuses unless forced. Log deleted branch tip SHAs for restore.
+  - Scan: walk home skipping heavy dirs, cache results, manual rescan.
+  - Tag each worktree with creator tool (from path).
+  - Warn when a worktree is in use by a process.
+  - Metadata: age (last commit + last touched), dirty/unpushed counts, ahead/behind default, PR state, disk size (async), creator tool, repo.
+  - Bulk: mark many / "all cleanable", preview, confirm.
+
+## Decisions so far
+
+## Not yet specified
+
+- Cache: file location/format, invalidation, how stale is OK.
+- Config: extra scan roots, ignore list, protected branch names — whether a config file exists at all.
+- Performance budget: target time for first scan and cached open.
+- Restore flow: is there an in-app "undo last cleanup", or just the SHA log.
+- Install/distribution (brew tap? `go install`?).
+- Final spec assembly once the frontier is clear.
+
+## Out of scope
+
+- Creating worktrees; GitLab/Bitbucket; Windows/Linux; scheduled/automatic cleanup.
