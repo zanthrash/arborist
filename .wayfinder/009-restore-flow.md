@@ -18,6 +18,6 @@ Is there an in-app undo of the last cleanup (restore folder from Trash + recreat
 - **All-or-nothing per item** (user's rule: partial restores mislead). Can't restore fully → nothing of that item is recreated; reason shown. Cases: Trash emptied → "can't restore: folder no longer in Trash"; remote was deleted + offline → "can't restore: offline, remote branch needs pushing back" (retry later); branch name or path now taken → skip, never overwrite.
 - **Per item, not per batch**: other items in the batch still restore.
 - Restored rows tagged "restored" until next scan; history lines marked undone, not deleted.
-- **Log**: `~/Library/Application Support/<app>/history.jsonl`, one line per item: time, batch id, repo, branch, SHA, worktree path, Trash path, forced, remote deleted, restore command.
-- **Commit safety**: before branch delete, write hidden `refs/<app>/trash/<branch>` so gc keeps commits. Refs + log lines pruned after 30 days (undo guaranteed for 30 days).
+- **Log**: `~/Library/Application Support/arborist/history.jsonl`, one line per item: time, batch id, repo, branch, SHA, worktree path, Trash path, forced, remote deleted, restore command.
+- **Commit safety**: before branch delete, write hidden `refs/arborist/trash/<branch>` so gc keeps commits. Refs + log lines pruned after 30 days (undo guaranteed for 30 days).
 - **Remote push-back awareness**: (1) cleanup confirm adds "Remote branches will be deleted too — undo will push them back" when `delete_remote` on; (2) undo confirm lists pushes; (3) README next to `delete_remote`.
