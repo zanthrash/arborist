@@ -31,6 +31,7 @@ A v1 spec for a well-designed, intuitive terminal app (Go + Bubble Tea, macOS) t
 - [How to scan home fast and cache it](002-scan-and-cache.md): fastwalk + skip list (~3 s full, 0.35 s fast pass first); git worktree metadata is source of truth; JSON cache in ~/Library/Caches, stat-based refresh (~0.8 s).
 - [How to get PR state and detect merged branches](003-pr-and-merge-detection.md): batched GraphQL via go-gh (≤100/call); owner filter + tip-vs-headRefOid check; git cherry + squash patch-id for offline merge detection; origin/HEAD for default branch.
 - [How to tell a worktree is in use](004-in-use-detection.md): one libproc cwd snapshot (~2 ms) + prefix match; lsof fallback; Claude session files for labels; git lock is its own badge.
+- [What the TUI looks and feels like](005-tui-layout-prototype.md): lazygit-style three panes (groups | items | details); shared keys s/g/a/x + confirm box with skip/force.
 
 ## Not yet specified
 
