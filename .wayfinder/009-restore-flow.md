@@ -2,7 +2,7 @@
 title: How to undo a cleanup
 labels: [wayfinder:grilling]
 status: open
-assignee:
+assignee: zanthrash
 blocked_by: []
 parent: map
 ---
