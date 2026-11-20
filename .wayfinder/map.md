@@ -27,6 +27,8 @@ A v1 spec for a well-designed, intuitive terminal app (Go + Bubble Tea, macOS) t
 
 ## Decisions so far
 
+- [How to tell a worktree is in use](004-in-use-detection.md): one libproc cwd snapshot (~2 ms) + prefix match; lsof fallback; Claude session files for labels; git lock is its own badge.
+
 ## Not yet specified
 
 - Cache: file location/format, invalidation, how stale is OK.
