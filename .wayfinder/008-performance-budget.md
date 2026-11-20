@@ -2,7 +2,7 @@
 title: Performance budget
 labels: [wayfinder:grilling]
 status: open
-assignee:
+assignee: zanthrash
 blocked_by: []
 parent: map
 ---
