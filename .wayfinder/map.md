@@ -28,13 +28,12 @@ A v1 spec for a well-designed, intuitive terminal app (Go + Bubble Tea, macOS) t
 ## Decisions so far
 
 - [Where AI tools put worktrees](001-tool-worktree-locations.md): most tools use a tool-named path → ordered overridable rules; sibling-style tools (wt, cmux, manual) need heuristics; TUIOS lives in ~/Library; find worktrees via repo git metadata, not just the walk.
+- [How to scan home fast and cache it](002-scan-and-cache.md): fastwalk + skip list (~3 s full, 0.35 s fast pass first); git worktree metadata is source of truth; JSON cache in ~/Library/Caches, stat-based refresh (~0.8 s).
 - [How to get PR state and detect merged branches](003-pr-and-merge-detection.md): batched GraphQL via go-gh (≤100/call); owner filter + tip-vs-headRefOid check; git cherry + squash patch-id for offline merge detection; origin/HEAD for default branch.
 - [How to tell a worktree is in use](004-in-use-detection.md): one libproc cwd snapshot (~2 ms) + prefix match; lsof fallback; Claude session files for labels; git lock is its own badge.
 
 ## Not yet specified
 
-- Cache: file location/format, invalidation, how stale is OK.
-- Config: extra scan roots, ignore list, protected branch names — whether a config file exists at all.
 - Performance budget: target time for first scan and cached open.
 - Restore flow: is there an in-app "undo last cleanup", or just the SHA log.
 - Install/distribution (brew tap? `go install`?).
