@@ -17,7 +17,7 @@ import (
 	"github.com/zanthrash/arborist/internal/scan"
 )
 
-const version = 1
+const version = 2 // 2: rows carry merge facts and real statuses (task 005)
 
 type Repo struct {
 	FP   scan.FP   `json:"fp"`

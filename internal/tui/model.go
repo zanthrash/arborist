@@ -306,11 +306,14 @@ func details(r *row.Row) string {
 		kv("Touched", touched(r)),
 		kv("Dirty", count(r.Dirty, "file")),
 		kv("Unpushed", count(r.Unpushed, "commit")),
-		kv("vs default", fmt.Sprintf("%d ahead · %d behind", r.Ahead, r.Behind)),
+		kv("vs default", vsDefault(r)),
 		"", title.Render("Why"),
 	}
 	for _, why := range r.Reasons {
 		out = append(out, " • "+why)
+	}
+	if r.ForceNeeded {
+		out = append(out, dim.Render(" cleans only with force"))
 	}
 	return strings.Join(out, "\n")
 }

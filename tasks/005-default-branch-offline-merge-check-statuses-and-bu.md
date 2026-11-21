@@ -1,13 +1,14 @@
 ---
 title: "Default branch, offline merge check, statuses and buckets"
 id: "005"
-status: pending
+status: completed
 priority: critical
 effort: large
 type: feature
 dependencies: ["004"]
 tags: ["afk"]
 created_at: "2026-11-20"
+completed_at: 2026-11-20
 ---
 
 # Default branch, offline merge check, statuses and buckets
@@ -18,13 +19,13 @@ Work out each repo's default branch and whether each branch is already in it (in
 
 ## Tasks
 
-- [ ] Default branch: `origin/HEAD` → `ls-remote --symref`; no-remote fallback main/master/main-worktree branch; never write origin/HEAD
-- [ ] Merge check: ahead count → `git cherry` → squash patch-id (`-U0`, cached per repo)
-- [ ] Empty = zero unique commits (not Merged)
-- [ ] Protected rules incl. default protected names
-- [ ] Status table (worst wins) + bucket + force flag
-- [ ] Details pane Why list shows every reason
-- [ ] Groups pane shows Ready to clean / Needs a look / Protected
+- [x] Default branch: `origin/HEAD` → `ls-remote --symref`; no-remote fallback main/master/main-worktree branch; never write origin/HEAD
+- [x] Merge check: ahead count → `git cherry` → squash patch-id (`-U0`, cached per repo)
+- [x] Empty = zero unique commits (not Merged)
+- [x] Protected rules incl. default protected names
+- [x] Status table (worst wins) + bucket + force flag
+- [x] Details pane Why list shows every reason
+- [x] Groups pane shows Ready to clean / Needs a look / Protected
 
 ## Acceptance Criteria
 

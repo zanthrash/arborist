@@ -37,3 +37,11 @@ func count(n int, unit string) string {
 	}
 	return fmt.Sprintf("%d %ss", n, unit)
 }
+
+// vsDefault is "2 ahead · 1 behind main"; dimmed when no default was found.
+func vsDefault(r *row.Row) string {
+	if r.Default == "" {
+		return dim.Render("unknown default branch")
+	}
+	return fmt.Sprintf("%d ahead · %d behind %s", r.Ahead, r.Behind, r.Default)
+}

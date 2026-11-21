@@ -31,13 +31,25 @@ type Row struct {
 	Dirty, Unpushed int
 	Ahead, Behind   int
 
-	PR        string // "", "open", "merged", "closed", "offline", "no auth"
-	PRNum     int
-	SizeBytes int64 // -1 = still computing
+	// Merge facts (scan, task 005). Default is the default branch's short
+	// name ("main"); "" = unknown, so nothing can be proven merged.
+	Default      string
+	Upstream     string // tracking ref, "" = none
+	UpstreamGone bool
+	InDefault    string // ByAncestor/ByCherry/BySquash; "" = git can't prove merged
+	Empty        bool   // zero unique commits ever (not Merged)
+	CheckErr     string // a git read failed: never Cleanable
+
+	PR           string // PRUnknown/PRNone/PROpen/PRMerged/PRClosed (status.go)
+	PRNum        int
+	PRNewCommits int   // merged PR: local commits beyond the PR's head (task 006)
+	SizeBytes    int64 // -1 = still computing
 
 	Locked, InUse bool
 
-	Status  string // worst status, e.g. "Merged", "Dirty"
-	Bucket  Bucket
-	Reasons []string // every reason, for the details pane
+	// Set by Classify from the facts above.
+	Status      string // worst status, e.g. "Merged", "Dirty"
+	Bucket      Bucket
+	ForceNeeded bool     // Review row that cleans only with force
+	Reasons     []string // every reason, for the details pane
 }
