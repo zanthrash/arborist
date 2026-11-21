@@ -76,6 +76,11 @@ func TestStoreRoundTrip(t *testing.T) {
 	if n := len(Open(path, []string{"/elsewhere"}).Rows()); n != 0 {
 		t.Fatalf("other roots used cache: %d rows", n)
 	}
+	Key = "other config"
+	if n := len(Open(path, roots).Rows()); n != 0 {
+		t.Fatalf("other config key used cache: %d rows", n)
+	}
+	Key = ""
 	f := Load(path, roots)
 	f.Version = 99
 	if err := f.Save(path); err != nil {

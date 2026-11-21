@@ -84,7 +84,7 @@ func (w *walker) visit(root, path string, d fs.DirEntry, err error) error {
 	if !d.IsDir() { // files and symlinks: never followed
 		return nil
 	}
-	if path != root && (skipNames[d.Name()] || w.skipPaths[path] || w.mounts[path] || d.Name() == ".git") {
+	if path != root && (skipNames[d.Name()] || w.skipPaths[path] || w.mounts[path] || d.Name() == ".git" || ignored(path)) {
 		return fastwalk.SkipDir
 	}
 	gitPath := filepath.Join(path, ".git")
