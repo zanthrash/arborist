@@ -127,7 +127,11 @@ func Judge(r Row, protected []string) Verdict {
 		add("Locked", "worktree is locked (git worktree lock)")
 	}
 	if r.InUse && live {
-		add("In use", "a program is running inside the worktree")
+		if r.InUseBy != "" {
+			add("In use", "in use by %s", r.InUseBy)
+		} else {
+			add("In use", "a program is running inside the worktree")
+		}
 	}
 	if r.Dirty > 0 && live {
 		add("Dirty", "%s uncommitted or untracked", plural(r.Dirty, "file"))

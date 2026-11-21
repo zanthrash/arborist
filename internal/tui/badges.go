@@ -7,10 +7,13 @@ import (
 	"github.com/zanthrash/arborist/internal/row"
 )
 
-// badges is the compact git-status cell in the items pane: "~2 ↑3" =
-// 2 dirty files, 3 unpushed commits. Empty when both are zero.
+// badges is the compact git-status cell in the items pane: "◉ ~2 ↑3" =
+// in use, 2 dirty files, 3 unpushed commits. Empty when none apply.
 func badges(r row.Row) string {
 	var b []string
+	if r.InUse {
+		b = append(b, "◉") // a process is inside the worktree
+	}
 	if r.Dirty > 0 {
 		b = append(b, fmt.Sprintf("~%d", r.Dirty))
 	}
