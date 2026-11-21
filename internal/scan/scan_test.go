@@ -74,7 +74,7 @@ func TestScan(t *testing.T) {
 	a, b := filepath.Join(root, "a"), filepath.Join(outside, "b")
 
 	var repos []string
-	results := Run(context.Background(), []string{root})
+	results := Run(context.Background(), []string{root}, nil)
 	byRepo := map[string]Result{}
 	var done Result
 	for r := range results {
