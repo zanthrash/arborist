@@ -114,7 +114,7 @@ func TestScan(t *testing.T) {
 	want := map[string]string{
 		"main":     a + "|main|||temp",
 		"lonely":   "||||",
-		"feat1":    filepath.Join(a, ".claude/worktrees/f1") + "||locked||temp",
+		"feat1":    filepath.Join(a, ".claude/worktrees/f1") + "||locked||Claude Code",
 		"feat2":    filepath.Join(outside, "f2") + "||||temp",
 		"feat3":    filepath.Join(root, "gone") + "|||prunable|temp",
 		"detached": filepath.Join(root, "det") + "||||temp",

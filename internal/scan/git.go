@@ -100,7 +100,7 @@ func ReadRepo(ctx context.Context, root string) ([]row.Row, error) {
 	}
 	withWT := func(r *row.Row, w worktree) {
 		r.WorktreePath, r.MainWorktree, r.Locked, r.Prunable = w.path, w.main, w.locked, w.prunable
-		r.Tool = toolFor(w.path)
+		r.Tool = toolFor(w.path, w.main)
 	}
 
 	var rows []row.Row
@@ -134,28 +134,4 @@ func ReadRepo(ctx context.Context, root string) ([]row.Row, error) {
 	}
 	fillStatus(ctx, root, mainBranch, rows)
 	return rows, nil
-}
-
-// ponytail: only the "temp" rule for now; built-in creator rules + config arrive in task 008.
-var tempDirs = func() []string {
-	var out []string
-	for _, d := range []string{os.TempDir(), "/tmp", "/private/tmp", "/private/var/folders"} {
-		if r, err := filepath.EvalSymlinks(d); err == nil {
-			d = r
-		}
-		out = append(out, d+"/")
-	}
-	return out
-}()
-
-func toolFor(path string) string {
-	if r, err := filepath.EvalSymlinks(path); err == nil {
-		path = r
-	}
-	for _, d := range tempDirs {
-		if strings.HasPrefix(path+"/", d) {
-			return "temp"
-		}
-	}
-	return ""
 }

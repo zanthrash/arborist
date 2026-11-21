@@ -17,7 +17,11 @@ import (
 	"github.com/zanthrash/arborist/internal/scan"
 )
 
-const version = 2 // 2: rows carry merge facts and real statuses (task 005)
+const version = 3 // 2: merge facts + statuses (task 005); 3: creator tags (task 008)
+
+// Key is the config fingerprint (config.CacheKey). A cache saved under
+// another key is dropped, like one for other roots. Set before Open.
+var Key string
 
 type Repo struct {
 	FP   scan.FP   `json:"fp"`
@@ -28,6 +32,7 @@ type File struct {
 	Version    int             `json:"version"`
 	ScannedAt  time.Time       `json:"scannedAt"`
 	Roots      []string        `json:"roots"`
+	Key        string          `json:"key,omitempty"`
 	Unreadable int             `json:"unreadable"`
 	Repos      map[string]Repo `json:"repos"` // keyed by main worktree path
 }
@@ -44,13 +49,13 @@ func Path() string {
 // Load returns the cached scan, or an empty one if the file is missing,
 // unreadable, another version, or for other roots.
 func Load(path string, roots []string) *File {
-	empty := &File{Version: version, Roots: roots, Repos: map[string]Repo{}}
+	empty := &File{Version: version, Roots: roots, Key: Key, Repos: map[string]Repo{}}
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return empty
 	}
 	var f File
-	if json.Unmarshal(b, &f) != nil || f.Version != version || !slices.Equal(f.Roots, roots) || f.Repos == nil {
+	if json.Unmarshal(b, &f) != nil || f.Version != version || f.Key != Key || !slices.Equal(f.Roots, roots) || f.Repos == nil {
 		return empty
 	}
 	return &f

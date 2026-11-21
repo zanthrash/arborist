@@ -8,14 +8,23 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/zanthrash/arborist/internal/cache"
+	"github.com/zanthrash/arborist/internal/config"
 	"github.com/zanthrash/arborist/internal/scan"
 	"github.com/zanthrash/arborist/internal/tui"
 )
 
 func main() {
+	cfg, err := config.Load(config.Path())
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "arb:", err)
+		os.Exit(2)
+	}
+	cfg.Apply()
+	cache.Key = cfg.CacheKey()
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	store := cache.Open(cache.Path(), scan.DefaultRoots())
+	store := cache.Open(cache.Path(), cfg.Roots)
 	m := tui.NewLive(store.Rows(), func() <-chan scan.Result { return store.Refresh(ctx) })
 	if _, err := tea.NewProgram(m, tea.WithAltScreen()).Run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
