@@ -185,7 +185,7 @@ func (m Model) View() string {
 		if name == "" {
 			name = "(detached " + short(r.Head) + ")"
 		}
-		mid = append(mid, line(fmt.Sprintf(" %s %-28s %-12s %s", dot, trunc(name, 28), trunc(r.Repo, 12), dim.Render(age(r.LastCommit))),
+		mid = append(mid, line(fmt.Sprintf(" %s %-28s %-12s %-8s %s", dot, trunc(name, 28), trunc(r.Repo, 12), badges(r), dim.Render(age(r.LastCommit))),
 			mw, i == m.icur && m.focus == paneItems))
 	}
 
@@ -231,6 +231,10 @@ func details(r *row.Row) string {
 		kv("Branch", br), kv("Repo", r.RepoPath), kv("Worktree", wt), kv("Tool", r.Tool),
 		kv("Status", lipgloss.NewStyle().Foreground(bucketColor[r.Bucket]).Render(r.Status)),
 		kv("Commit", age(r.LastCommit)+" ago"),
+		kv("Touched", touched(r)),
+		kv("Dirty", count(r.Dirty, "file")),
+		kv("Unpushed", count(r.Unpushed, "commit")),
+		kv("vs default", fmt.Sprintf("%d ahead · %d behind", r.Ahead, r.Behind)),
 		"", title.Render("Why"),
 	}
 	for _, why := range r.Reasons {

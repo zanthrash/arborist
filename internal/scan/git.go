@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -14,7 +15,16 @@ import (
 	"github.com/zanthrash/arborist/internal/row"
 )
 
+// gitSlots caps concurrent git subprocesses at NumCPU, process-wide (spec §12).
+var gitSlots = make(chan struct{}, runtime.NumCPU())
+
 func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
+	select {
+	case gitSlots <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	defer func() { <-gitSlots }()
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
 	cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0") // reads never touch the index lock
 	var stderr bytes.Buffer
@@ -56,7 +66,8 @@ func parseWorktrees(b []byte) []worktree {
 }
 
 // ReadRepo returns one row per local branch, plus one per detached worktree
-// (spec §1). Status checks come later; every row starts unchecked.
+// (spec §1), with git status fields filled (status.go). Buckets come later;
+// every row starts unchecked.
 func ReadRepo(ctx context.Context, root string) ([]row.Row, error) {
 	wtOut, err := git(ctx, root, "worktree", "list", "--porcelain", "-z")
 	if err != nil {
@@ -107,6 +118,7 @@ func ReadRepo(ctx context.Context, root string) ([]row.Row, error) {
 			rows = append(rows, r)
 		}
 	}
+	fillStatus(ctx, root, rows)
 	return rows, nil
 }
 
