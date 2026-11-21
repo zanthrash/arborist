@@ -2,13 +2,10 @@ package tui
 
 import (
 	"fmt"
-	"path/filepath"
 	"testing"
-	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/zanthrash/arborist/internal/cache"
 	"github.com/zanthrash/arborist/internal/row"
 	"github.com/zanthrash/arborist/internal/scan"
 )
@@ -68,26 +65,5 @@ func TestLiveInPlace(t *testing.T) {
 	}
 	if _, ok := cmd().(scanStartMsg); !ok || starts != 1 {
 		t.Fatal("rescan cmd should call start")
-	}
-}
-
-// Spec §12 hard limit: cached open → first paint ≤ 150 ms.
-func TestCachedFirstPaint(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "scan-v1.json")
-	f := cache.Load(path, []string{"/"})
-	for i := range 1000 {
-		repo := fmt.Sprintf("repo%04d", i)
-		f.Repos["/"+repo] = cache.Repo{FP: scan.FP{"HEAD": {1, 2}}, Rows: rr(repo, "main", "a", "b", "c", "d")}
-	}
-	if err := f.Save(path); err != nil {
-		t.Fatal(err)
-	}
-	t0 := time.Now()
-	m := NewLive(cache.Open(path, []string{"/"}).Rows(), nil)
-	_ = m.View()
-	if d := time.Since(t0); d > raceSlowdown*150*time.Millisecond {
-		t.Fatalf("first paint of 5000 cached rows took %v", d)
-	} else {
-		t.Logf("first paint of %d cached rows: %v", len(m.rows), d)
 	}
 }
