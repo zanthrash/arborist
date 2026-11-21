@@ -37,6 +37,8 @@ type Model struct {
 	checked    int // repos re-read this scan
 	unreadable int
 	errs       int
+
+	triage // sort, group, marks, sizes (sortgroup.go, marks.go, size.go)
 }
 
 func New(rows []row.Row) Model { return Model{rows: rows, w: 120, h: 30} }
@@ -44,7 +46,10 @@ func New(rows []row.Row) Model { return Model{rows: rows, w: 120, h: 30} }
 // NewLive paints the cached rows at once, then runs start() in the
 // background; each result replaces its repo's rows in place. `r` reruns it.
 func NewLive(cached []row.Row, start func() <-chan scan.Result) Model {
-	return Model{rows: cached, start: start, scanning: true, w: 120, h: 30}
+	m := Model{rows: cached, start: start, scanning: true, w: 120, h: 30}
+	m.sizer = newSizer()
+	m.queueSizes("")
+	return m
 }
 
 type scanMsg scan.Result
@@ -67,29 +72,20 @@ func next(ch <-chan scan.Result) tea.Cmd {
 
 func (m Model) Init() tea.Cmd {
 	if m.start == nil {
-		return nil
+		return m.triageInit()
 	}
-	return startScan(m.start)
+	return tea.Batch(startScan(m.start), m.triageInit())
 }
 
-// ponytail: grouped by bucket only; g/s cycling arrives in task 009.
-func (m Model) groups() []group {
-	var gs []group
-	for _, b := range []row.Bucket{row.Cleanable, row.Review, row.Protected} {
-		g := group{name: b.String()}
-		for _, r := range m.rows {
-			if r.Bucket == b {
-				g.rows = append(g.rows, r)
-			}
-		}
-		if len(g.rows) > 0 {
-			gs = append(gs, g)
-		}
-	}
-	return gs
-}
+// groups splits the rows by the current grouping and sort (sortgroup.go).
+func (m Model) groups() []group { return m.grouped() }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var cmd tea.Cmd
+	var done bool
+	if m, cmd, done = m.triageUpdate(msg); done {
+		return m, cmd
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
@@ -110,7 +106,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		default:
 			m.keepCursor(func() { m.rows = replaceRepo(m.rows, msg.RepoPath, msg.Rows) })
 		}
-		return m, next(m.scanCh)
+		return m, tea.Batch(next(m.scanCh), m.afterRepo(msg.RepoPath))
 	case tea.KeyMsg:
 		gs := m.groups()
 		n := 0
@@ -208,8 +204,8 @@ var (
 
 func (m Model) View() string {
 	gs := m.groups()
-	header := title.Render("arborist") + dim.Render(m.status())
-	footer := dim.Render("tab/h/l pane  j/k move  r rescan  q quit")
+	header := title.Render("arborist") + dim.Render(m.status()) + m.triageStatus() + m.sortGroupLabel()
+	footer := m.footerLine()
 	if len(gs) == 0 {
 		if m.scanning {
 			return header + "\n\n" + footer
@@ -248,12 +244,12 @@ func (m Model) View() string {
 	s, e := window(len(g.rows), m.icur, ph-1)
 	for i := s; i < e; i++ {
 		r := g.rows[i]
-		dot := lipgloss.NewStyle().Foreground(bucketColor[r.Bucket]).Render("●")
+		dot := m.marker(r) + " " + lipgloss.NewStyle().Foreground(bucketColor[r.Bucket]).Render("●")
 		name := r.Branch
 		if name == "" {
 			name = "(detached " + short(r.Head) + ")"
 		}
-		mid = append(mid, line(fmt.Sprintf(" %s %-28s %-12s %-8s %s", dot, trunc(name, 28), trunc(r.Repo, 12), badges(r), dim.Render(age(r.LastCommit))),
+		mid = append(mid, line(fmt.Sprintf(" %s %-28s %-12s %-8s %s %s", dot, trunc(name, 28), trunc(r.Repo, 12), badges(r), dim.Render(fmt.Sprintf("%-5s", age(r.LastCommit))), m.sizeCell(r)),
 			mw, i == m.icur && m.focus == paneItems))
 	}
 
