@@ -19,6 +19,11 @@ import (
 var gitSlots = make(chan struct{}, runtime.NumCPU())
 
 func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
+	return gitRun(ctx, dir, nil, nil, args...)
+}
+
+// gitRun is git with optional stdin and extra env.
+func gitRun(ctx context.Context, dir string, stdin []byte, env []string, args ...string) ([]byte, error) {
 	select {
 	case gitSlots <- struct{}{}:
 	case <-ctx.Done():
@@ -26,7 +31,12 @@ func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
 	}
 	defer func() { <-gitSlots }()
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
-	cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0") // reads never touch the index lock
+	// Reads never touch the index lock; LC_ALL=C keeps output parseable.
+	cmd.Env = append(append(os.Environ(), "GIT_OPTIONAL_LOCKS=0", "LC_ALL=C"), env...)
+	cmd.WaitDelay = time.Second // a killed git's children (ssh) can't hold the pipe open
+	if stdin != nil {
+		cmd.Stdin = bytes.NewReader(stdin)
+	}
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -66,15 +76,14 @@ func parseWorktrees(b []byte) []worktree {
 }
 
 // ReadRepo returns one row per local branch, plus one per detached worktree
-// (spec §1), with git status fields filled (status.go). Buckets come later;
-// every row starts unchecked.
+// (spec §1), with git status, merge facts and status/bucket filled (status.go).
 func ReadRepo(ctx context.Context, root string) ([]row.Row, error) {
 	wtOut, err := git(ctx, root, "worktree", "list", "--porcelain", "-z")
 	if err != nil {
 		return nil, err
 	}
 	refOut, err := git(ctx, root, "for-each-ref", "refs/heads",
-		"--format=%(refname:short)%00%(objectname)%00%(committerdate:unix)")
+		"--format=%(refname:short)%00%(objectname)%00%(committerdate:unix)%00%(upstream)%00%(upstream:track)")
 	if err != nil {
 		return nil, err
 	}
@@ -97,11 +106,12 @@ func ReadRepo(ctx context.Context, root string) ([]row.Row, error) {
 	var rows []row.Row
 	for _, line := range strings.Split(strings.TrimSpace(string(refOut)), "\n") {
 		f := strings.Split(line, "\x00")
-		if len(f) != 3 {
+		if len(f) != 5 {
 			continue
 		}
 		r := base()
 		r.Branch, r.Head = f[0], f[1]
+		r.Upstream, r.UpstreamGone = f[3], f[4] == "[gone]"
 		if ts, err := strconv.ParseInt(f[2], 10, 64); err == nil {
 			r.LastCommit = time.Unix(ts, 0)
 		}
@@ -118,7 +128,11 @@ func ReadRepo(ctx context.Context, root string) ([]row.Row, error) {
 			rows = append(rows, r)
 		}
 	}
-	fillStatus(ctx, root, rows)
+	mainBranch := ""
+	if len(wts) > 0 {
+		mainBranch = wts[0].branch
+	}
+	fillStatus(ctx, root, mainBranch, rows)
 	return rows, nil
 }
 

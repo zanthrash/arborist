@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/zanthrash/arborist/internal/row"
 )
 
 func commit(t *testing.T, dir, file string) {
@@ -72,8 +75,8 @@ func statusFixture(t *testing.T) string {
 
 func TestStatusFields(t *testing.T) {
 	a := statusFixture(t)
-	if got := defaultRef(context.Background(), a); got != "refs/remotes/origin/main" {
-		t.Fatalf("defaultRef = %q", got)
+	if got, _ := defaultBranch(context.Background(), a, "main"); got != "refs/remotes/origin/main" {
+		t.Fatalf("defaultBranch = %q", got)
 	}
 	rows, err := ReadRepo(context.Background(), a)
 	if err != nil {
@@ -103,37 +106,61 @@ func TestStatusFields(t *testing.T) {
 	}
 }
 
-func TestDefaultRefGuess(t *testing.T) {
-	for _, b := range []string{"main", "master", "trunk"} {
+// No remote: main, else master, else the main worktree's branch (spec §4).
+func TestDefaultNoRemoteFallback(t *testing.T) {
+	for _, tc := range []struct{ branches, want string }{
+		{"main master trunk", "main"},
+		{"master trunk", "master"},
+		{"trunk", "trunk"},
+	} {
 		dir := filepath.Join(real(t, t.TempDir()), "r")
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		bs := strings.Fields(tc.branches)
+		newRepoBranch(t, dir, bs[len(bs)-1]) // main worktree on the last one
+		for _, b := range bs[:len(bs)-1] {
+			run(t, dir, "branch", b)
+		}
+		rows, err := ReadRepo(context.Background(), dir)
+		if err != nil {
 			t.Fatal(err)
 		}
-		run(t, dir, "init", "-q", "-b", b)
-		run(t, dir, "commit", "-q", "--allow-empty", "-m", "init")
-		want := "refs/heads/" + b
-		if b == "trunk" {
-			want = ""
-		}
-		if got := defaultRef(context.Background(), dir); got != want {
-			t.Errorf("%s: defaultRef = %q, want %q", b, got, want)
+		for _, r := range rows {
+			if r.Default != tc.want {
+				t.Errorf("%s: %s.Default = %q, want %q", tc.branches, r.Branch, r.Default, tc.want)
+			}
+			if r.Branch == tc.want && r.Bucket != row.Protected {
+				t.Errorf("%s: default %s not Protected: %s", tc.branches, r.Branch, r.Status)
+			}
 		}
 	}
 }
 
-func TestNoDefaultCountsAllUnpushed(t *testing.T) {
-	dir := filepath.Join(real(t, t.TempDir()), "r")
+func newRepoBranch(t *testing.T, dir, branch string) {
+	t.Helper()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	run(t, dir, "init", "-q", "-b", "trunk")
+	run(t, dir, "init", "-q", "-b", branch)
+	run(t, dir, "commit", "-q", "--allow-empty", "-m", "init")
+}
+
+// No default at all (main worktree detached, no main/master): everything not
+// on a remote counts as unpushed, and nothing is Cleanable.
+func TestNoDefaultCountsAllUnpushed(t *testing.T) {
+	dir := filepath.Join(real(t, t.TempDir()), "r")
+	newRepoBranch(t, dir, "trunk")
 	commit(t, dir, "x")
 	commit(t, dir, "y")
+	run(t, dir, "switch", "-q", "--detach")
 	rows, err := ReadRepo(context.Background(), dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 1 || rows[0].Unpushed != 2 || rows[0].Ahead != 0 {
-		t.Fatalf("rows = %+v", rows)
+	for _, r := range rows {
+		if r.Branch == "trunk" && (r.Unpushed != 3 || r.Ahead != 0 || r.Default != "") {
+			t.Errorf("trunk = %+v", r)
+		}
+		if r.Bucket == row.Cleanable {
+			t.Errorf("%q Cleanable with no default: %v", r.Branch, r.Reasons)
+		}
 	}
 }
