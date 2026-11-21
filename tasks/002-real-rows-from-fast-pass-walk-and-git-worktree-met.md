@@ -1,13 +1,14 @@
 ---
 title: "Real rows from fast-pass walk and git worktree metadata"
 id: "002"
-status: pending
+status: completed
 priority: high
 effort: large
 type: feature
 dependencies: ["001"]
 tags: ["afk"]
 created_at: "2026-11-20"
+completed_at: 2026-11-20
 ---
 
 # Real rows from fast-pass walk and git worktree metadata
@@ -18,12 +19,12 @@ Replace fake rows with real ones: fastwalk over roots finds repos, each repo's `
 
 ## Tasks
 
-- [ ] fastwalk fast pass over `~` (skip `~/Library`) + TUIOS dir; stop at `.git` dir
-- [ ] Skip list: network mounts (Getfsstat), `~/.local/state`, tool-managed clones, per-dir cap; count EPERM
-- [ ] `.git` file → worktree vs submodule (hide submodules)
-- [ ] Read worktrees from repo git metadata (finds /private/tmp → `temp`, missing → prunable)
-- [ ] One row per local branch; detached-HEAD worktrees get own row
-- [ ] Stream rows into the TUI; header `scanning… N repos`
+- [x] fastwalk fast pass over `~` (skip `~/Library`) + TUIOS dir; stop at `.git` dir
+- [x] Skip list: network mounts (Getfsstat), `~/.local/state`, tool-managed clones, per-dir cap; count EPERM
+- [x] `.git` file → worktree vs submodule (hide submodules)
+- [x] Read worktrees from repo git metadata (finds /private/tmp → `temp`, missing → prunable)
+- [x] One row per local branch; detached-HEAD worktrees get own row
+- [x] Stream rows into the TUI; header `scanning… N repos`
 
 ## Acceptance Criteria
 

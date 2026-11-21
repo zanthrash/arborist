@@ -16,9 +16,13 @@ func (b Bucket) String() string {
 }
 
 type Row struct {
-	Repo         string
+	Repo         string // display name
+	RepoPath     string // main worktree path (identity)
 	Branch       string // "" = detached HEAD
+	Head         string // commit SHA
 	WorktreePath string // "" = branch only
+	MainWorktree bool   // WorktreePath is the repo's main worktree
+	Prunable     bool   // worktree folder is gone
 	Tool         string // creator tool tag
 
 	LastCommit  time.Time

@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/zanthrash/arborist/internal/row"
+	"github.com/zanthrash/arborist/internal/scan"
 )
 
 const (
@@ -29,11 +30,39 @@ type Model struct {
 	focus      int
 	gcur, icur int
 	w, h       int
+
+	scanCh     <-chan scan.Result
+	scanning   bool
+	repos      int
+	unreadable int
+	errs       int
 }
 
 func New(rows []row.Row) Model { return Model{rows: rows, w: 120, h: 30} }
 
-func (m Model) Init() tea.Cmd { return nil }
+// NewScanning starts empty and fills rows as the scan streams them in.
+func NewScanning(ch <-chan scan.Result) Model {
+	return Model{scanCh: ch, scanning: true, w: 120, h: 30}
+}
+
+type scanMsg scan.Result
+
+func next(ch <-chan scan.Result) tea.Cmd {
+	return func() tea.Msg {
+		r, ok := <-ch
+		if !ok {
+			return scanMsg{Done: true}
+		}
+		return scanMsg(r)
+	}
+}
+
+func (m Model) Init() tea.Cmd {
+	if m.scanCh == nil {
+		return nil
+	}
+	return next(m.scanCh)
+}
 
 // ponytail: grouped by bucket only; g/s cycling arrives in task 009.
 func (m Model) groups() []group {
@@ -56,6 +85,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
+	case scanMsg:
+		if msg.Done {
+			m.scanning, m.unreadable = false, msg.Unreadable
+			return m, nil
+		}
+		m.repos++
+		if msg.Err != nil {
+			m.errs++
+		}
+		m.rows = append(m.rows, msg.Rows...) // appended: cursor indexes stay put
+		return m, next(m.scanCh)
 	case tea.KeyMsg:
 		gs := m.groups()
 		n := 0
@@ -100,9 +140,12 @@ var (
 
 func (m Model) View() string {
 	gs := m.groups()
-	header := title.Render("arborist") + dim.Render(fmt.Sprintf("  %d rows", len(m.rows)))
+	header := title.Render("arborist") + dim.Render(m.status())
 	footer := dim.Render("tab/h/l pane  j/k move  q quit")
 	if len(gs) == 0 {
+		if m.scanning {
+			return header + "\n\n" + footer
+		}
 		return header + "\n\nall clean 🎉\n\n" + footer
 	}
 	g := gs[m.gcur]
@@ -138,7 +181,11 @@ func (m Model) View() string {
 	for i := s; i < e; i++ {
 		r := g.rows[i]
 		dot := lipgloss.NewStyle().Foreground(bucketColor[r.Bucket]).Render("●")
-		mid = append(mid, line(fmt.Sprintf(" %s %-28s %-12s %s", dot, trunc(r.Branch, 28), trunc(r.Repo, 12), dim.Render(age(r.LastCommit))),
+		name := r.Branch
+		if name == "" {
+			name = "(detached " + short(r.Head) + ")"
+		}
+		mid = append(mid, line(fmt.Sprintf(" %s %-28s %-12s %s", dot, trunc(name, 28), trunc(r.Repo, 12), dim.Render(age(r.LastCommit))),
 			mw, i == m.icur && m.focus == paneItems))
 	}
 
@@ -150,17 +197,38 @@ func (m Model) View() string {
 	return header + "\n" + body + "\n" + footer
 }
 
+func (m Model) status() string {
+	s := fmt.Sprintf("  %d repos · %d rows", m.repos, len(m.rows))
+	if m.scanning {
+		s = fmt.Sprintf("  scanning… %d repos · %d rows", m.repos, len(m.rows))
+	}
+	if m.errs > 0 {
+		s += fmt.Sprintf(" · %d repos unreadable by git", m.errs)
+	}
+	if m.unreadable > 0 {
+		s += fmt.Sprintf(" · %d folders not readable", m.unreadable)
+	}
+	return s
+}
+
 func details(r *row.Row) string {
 	if r == nil {
 		return ""
 	}
 	kv := func(k, v string) string { return dim.Render(fmt.Sprintf("%-10s", k)) + v }
 	wt := r.WorktreePath
-	if wt == "" {
+	switch {
+	case wt == "":
 		wt = dim.Render("— branch only")
+	case r.Prunable:
+		wt += dim.Render(" (folder gone)")
+	}
+	br := r.Branch
+	if br == "" {
+		br = dim.Render("detached @ " + short(r.Head))
 	}
 	out := []string{
-		kv("Branch", r.Branch), kv("Repo", r.Repo), kv("Worktree", wt), kv("Tool", r.Tool),
+		kv("Branch", br), kv("Repo", r.RepoPath), kv("Worktree", wt), kv("Tool", r.Tool),
 		kv("Status", lipgloss.NewStyle().Foreground(bucketColor[r.Bucket]).Render(r.Status)),
 		kv("Commit", age(r.LastCommit)+" ago"),
 		"", title.Render("Why"),
@@ -179,6 +247,8 @@ func window(n, cur, h int) (int, int) {
 	s := min(max(0, cur-h/2), n-h)
 	return s, s + h
 }
+
+func short(sha string) string { return sha[:min(7, len(sha))] }
 
 func trunc(s string, n int) string {
 	if r := []rune(s); len(r) > n {
