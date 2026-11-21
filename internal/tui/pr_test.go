@@ -30,7 +30,7 @@ func TestPRColumn(t *testing.T) {
 		t.Fatal("no init cmd")
 	}
 	cmd := m.prFetch() // what Init batches; run it by hand
-	if !m.pr.loading || m.pr.cell(m.rows[0]) != spin[0] {
+	if !m.pr.loading || m.pr.cell(m.rows[0]) != spinFrames[0] {
 		t.Fatalf("before: loading=%v cell=%q", m.pr.loading, m.pr.cell(m.rows[0]))
 	}
 	_ = cmd

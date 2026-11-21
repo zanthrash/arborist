@@ -36,8 +36,6 @@ type prMsg struct {
 
 type prTickMsg struct{ gen int }
 
-var spin = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
-
 // WithPRs turns on PR lookups: one at start (for cached rows) and one after
 // every scan.
 func (m Model) WithPRs(f PRFetcher) Model {
@@ -110,13 +108,13 @@ func (p prState) cell(r row.Row) string {
 	f, ok := p.facts[gh.Key(r.RepoPath, r.Branch)]
 	switch {
 	case !ok:
-		return spin[p.frame%len(spin)]
+		return spinFrames[p.frame%len(spinFrames)]
 	case r.PR == row.PRNone:
 		return "no PR"
 	case r.PR != row.PRUnknown:
 		return fmt.Sprintf("#%d %s", r.PRNum, r.PR)
 	case f.Tip != r.Head && p.loading: // tip moved; a new lookup is on its way
-		return spin[p.frame%len(spin)]
+		return spinFrames[p.frame%len(spinFrames)]
 	case f.Note == gh.NoteNoGitHub || f.Note == "":
 		return "—"
 	}

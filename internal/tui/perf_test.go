@@ -87,7 +87,8 @@ func TestPerfKeys(t *testing.T) {
 		"tab": {Type: tea.KeyTab}, "down": {Type: tea.KeyDown}, "up": {Type: tea.KeyUp},
 		"left": {Type: tea.KeyLeft}, "right": {Type: tea.KeyRight},
 	}
-	for _, k := range []string{"j", "k", "h", "l", "r", "q", "x"} { // x: unhandled key
+	keys["space"] = tea.KeyMsg{Type: tea.KeySpace}
+	for _, k := range []string{"j", "k", "h", "l", "r", "q", "x", "s", "g", "a", "u"} { // x: unhandled key; s/g re-sort and re-group all rows
 		keys[k] = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
 	}
 	var worst time.Duration
