@@ -37,6 +37,8 @@ type Model struct {
 	checked    int // repos re-read this scan
 	unreadable int
 	errs       int
+
+	pr prState // PR column (pr.go)
 }
 
 func New(rows []row.Row) Model { return Model{rows: rows, w: 120, h: 30} }
@@ -67,9 +69,9 @@ func next(ch <-chan scan.Result) tea.Cmd {
 
 func (m Model) Init() tea.Cmd {
 	if m.start == nil {
-		return nil
+		return m.prFetch()
 	}
-	return startScan(m.start)
+	return tea.Batch(startScan(m.start), m.prFetch())
 }
 
 // ponytail: grouped by bucket only; g/s cycling arrives in task 009.
@@ -93,13 +95,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
+	case prMsg:
+		return m.onPR(msg)
+	case prTickMsg:
+		return m.onPRTick(msg)
 	case scanStartMsg:
 		m.scanCh, m.scanning, m.checked, m.errs = msg.ch, true, 0, 0
 		return m, next(m.scanCh)
 	case scanMsg:
 		if msg.Done {
 			m.scanning, m.unreadable = false, msg.Unreadable
-			return m, nil
+			return m, m.prFetch()
 		}
 		m.checked++
 		switch {
@@ -108,7 +114,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case msg.Gone:
 			m.keepCursor(func() { m.rows = replaceRepo(m.rows, msg.RepoPath, nil) })
 		default:
-			m.keepCursor(func() { m.rows = replaceRepo(m.rows, msg.RepoPath, msg.Rows) })
+			m.keepCursor(func() { m.rows = replaceRepo(m.rows, msg.RepoPath, m.pr.reapply(msg.Rows)) })
 		}
 		return m, next(m.scanCh)
 	case tea.KeyMsg:
@@ -253,7 +259,7 @@ func (m Model) View() string {
 		if name == "" {
 			name = "(detached " + short(r.Head) + ")"
 		}
-		mid = append(mid, line(fmt.Sprintf(" %s %-28s %-12s %-8s %s", dot, trunc(name, 28), trunc(r.Repo, 12), badges(r), dim.Render(age(r.LastCommit))),
+		mid = append(mid, line(fmt.Sprintf(" %s %-28s %-12s %-8s %-12s %s", dot, trunc(name, 28), trunc(r.Repo, 12), badges(r), m.pr.cell(r), dim.Render(age(r.LastCommit))),
 			mw, i == m.icur && m.focus == paneItems))
 	}
 
@@ -280,7 +286,7 @@ func (m Model) status() string {
 	if m.unreadable > 0 {
 		s += fmt.Sprintf(" · %d folders not readable", m.unreadable)
 	}
-	return s
+	return s + m.pr.hint()
 }
 
 func details(r *row.Row) string {
@@ -307,6 +313,7 @@ func details(r *row.Row) string {
 		kv("Dirty", count(r.Dirty, "file")),
 		kv("Unpushed", count(r.Unpushed, "commit")),
 		kv("vs default", vsDefault(r)),
+		kv("PR", prDetail(r)),
 		"", title.Render("Why"),
 	}
 	for _, why := range r.Reasons {
