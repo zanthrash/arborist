@@ -46,6 +46,7 @@ type Row struct {
 	SizeBytes    int64 // -1 = still computing
 
 	Locked, InUse bool
+	InUseBy       string // who is inside, e.g. "Claude (busy), zsh" (task 007)
 
 	// Set by Classify from the facts above.
 	Status      string // worst status, e.g. "Merged", "Dirty"

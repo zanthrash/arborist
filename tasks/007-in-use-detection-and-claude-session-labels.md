@@ -1,13 +1,14 @@
 ---
 title: "In-use detection and Claude session labels"
 id: "007"
-status: pending
+status: completed
 priority: high
 effort: medium
 type: feature
 dependencies: ["005"]
 tags: ["afk"]
 created_at: "2026-11-20"
+completed_at: 2026-11-20
 ---
 
 # In-use detection and Claude session labels
@@ -18,11 +19,11 @@ Mark rows In use when any process cwd is inside the worktree, using one libproc 
 
 ## Tasks
 
-- [ ] Spike: `proc_pidinfo(PROC_PIDVNODEPATHINFO)` struct size via purego
-- [ ] Snapshot all cwds (~2 ms), longest-prefix match, resolve symlinks, skip self
-- [ ] Fallback `lsof -d cwd`
-- [ ] On-demand open-files check helper for cleanup
-- [ ] `~/.claude/sessions/<pid>.json` busy/idle (validate pid + start time)
+- [x] Spike: `proc_pidinfo(PROC_PIDVNODEPATHINFO)` struct size via purego
+- [x] Snapshot all cwds (~2 ms), longest-prefix match, resolve symlinks, skip self
+- [x] Fallback `lsof -d cwd`
+- [x] On-demand open-files check helper for cleanup
+- [x] `~/.claude/sessions/<pid>.json` busy/idle (validate pid + start time)
 
 ## Acceptance Criteria
 

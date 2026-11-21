@@ -37,6 +37,7 @@ type Model struct {
 	checked    int // repos re-read this scan
 	unreadable int
 	errs       int
+	inUse      inUseMsg // latest process snapshot; nil until the first one
 }
 
 func New(rows []row.Row) Model { return Model{rows: rows, w: 120, h: 30} }
@@ -69,7 +70,7 @@ func (m Model) Init() tea.Cmd {
 	if m.start == nil {
 		return nil
 	}
-	return startScan(m.start)
+	return tea.Batch(startScan(m.start), checkInUse(m.rows))
 }
 
 // ponytail: grouped by bucket only; g/s cycling arrives in task 009.
@@ -99,7 +100,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case scanMsg:
 		if msg.Done {
 			m.scanning, m.unreadable = false, msg.Unreadable
-			return m, nil
+			return m, checkInUse(m.rows)
 		}
 		m.checked++
 		switch {
@@ -108,9 +109,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case msg.Gone:
 			m.keepCursor(func() { m.rows = replaceRepo(m.rows, msg.RepoPath, nil) })
 		default:
+			if m.inUse != nil {
+				applyInUse(msg.Rows, m.inUse)
+			}
 			m.keepCursor(func() { m.rows = replaceRepo(m.rows, msg.RepoPath, msg.Rows) })
 		}
 		return m, next(m.scanCh)
+	case inUseMsg:
+		m.inUse = msg
+		m.keepCursor(func() { applyInUse(m.rows, msg) })
 	case tea.KeyMsg:
 		gs := m.groups()
 		n := 0
@@ -304,6 +311,7 @@ func details(r *row.Row) string {
 		kv("Status", lipgloss.NewStyle().Foreground(bucketColor[r.Bucket]).Render(r.Status)),
 		kv("Commit", age(r.LastCommit)+" ago"),
 		kv("Touched", touched(r)),
+		kv("In use", inUseLine(r)),
 		kv("Dirty", count(r.Dirty, "file")),
 		kv("Unpushed", count(r.Unpushed, "commit")),
 		kv("vs default", vsDefault(r)),
