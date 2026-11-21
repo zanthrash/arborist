@@ -1,13 +1,14 @@
 ---
 title: "Cache, background refresh and r rescan"
 id: "003"
-status: pending
+status: completed
 priority: high
 effort: medium
 type: feature
 dependencies: ["002"]
 tags: ["afk"]
 created_at: "2026-11-20"
+completed_at: 2026-11-20
 ---
 
 # Cache, background refresh and r rescan
@@ -18,11 +19,11 @@ Paint instantly from a JSON cache, then refresh only changed repos and run a ful
 
 ## Tasks
 
-- [ ] JSON cache in `~/Library/Caches/arborist/`
-- [ ] Stat ~6 git files per repo → re-read changed only
-- [ ] Background full walk every launch
-- [ ] `r` key = manual rescan
-- [ ] Rows update in place, cursor never jumps
+- [x] JSON cache in `~/Library/Caches/arborist/`
+- [x] Stat ~6 git files per repo → re-read changed only
+- [x] Background full walk every launch
+- [x] `r` key = manual rescan
+- [x] Rows update in place, cursor never jumps
 
 ## Acceptance Criteria
 

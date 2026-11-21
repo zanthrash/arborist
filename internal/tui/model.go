@@ -31,21 +31,29 @@ type Model struct {
 	gcur, icur int
 	w, h       int
 
+	start      func() <-chan scan.Result // nil: static rows, no scanning
 	scanCh     <-chan scan.Result
 	scanning   bool
-	repos      int
+	checked    int // repos re-read this scan
 	unreadable int
 	errs       int
 }
 
 func New(rows []row.Row) Model { return Model{rows: rows, w: 120, h: 30} }
 
-// NewScanning starts empty and fills rows as the scan streams them in.
-func NewScanning(ch <-chan scan.Result) Model {
-	return Model{scanCh: ch, scanning: true, w: 120, h: 30}
+// NewLive paints the cached rows at once, then runs start() in the
+// background; each result replaces its repo's rows in place. `r` reruns it.
+func NewLive(cached []row.Row, start func() <-chan scan.Result) Model {
+	return Model{rows: cached, start: start, scanning: true, w: 120, h: 30}
 }
 
 type scanMsg scan.Result
+
+type scanStartMsg struct{ ch <-chan scan.Result }
+
+func startScan(start func() <-chan scan.Result) tea.Cmd {
+	return func() tea.Msg { return scanStartMsg{start()} }
+}
 
 func next(ch <-chan scan.Result) tea.Cmd {
 	return func() tea.Msg {
@@ -58,10 +66,10 @@ func next(ch <-chan scan.Result) tea.Cmd {
 }
 
 func (m Model) Init() tea.Cmd {
-	if m.scanCh == nil {
+	if m.start == nil {
 		return nil
 	}
-	return next(m.scanCh)
+	return startScan(m.start)
 }
 
 // ponytail: grouped by bucket only; g/s cycling arrives in task 009.
@@ -85,16 +93,23 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
+	case scanStartMsg:
+		m.scanCh, m.scanning, m.checked, m.errs = msg.ch, true, 0, 0
+		return m, next(m.scanCh)
 	case scanMsg:
 		if msg.Done {
 			m.scanning, m.unreadable = false, msg.Unreadable
 			return m, nil
 		}
-		m.repos++
-		if msg.Err != nil {
-			m.errs++
+		m.checked++
+		switch {
+		case msg.Err != nil:
+			m.errs++ // keep the old rows
+		case msg.Gone:
+			m.keepCursor(func() { m.rows = replaceRepo(m.rows, msg.RepoPath, nil) })
+		default:
+			m.keepCursor(func() { m.rows = replaceRepo(m.rows, msg.RepoPath, msg.Rows) })
 		}
-		m.rows = append(m.rows, msg.Rows...) // appended: cursor indexes stay put
 		return m, next(m.scanCh)
 	case tea.KeyMsg:
 		gs := m.groups()
@@ -105,6 +120,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case "q", "ctrl+c":
 			return m, tea.Quit
+		case "r": // ponytail: ignored while a scan runs; no cancel-and-restart
+			if m.start != nil && !m.scanning {
+				m.scanning = true
+				return m, startScan(m.start)
+			}
 		case "tab":
 			m.focus = 1 - m.focus
 		case "l", "right":
@@ -128,6 +148,54 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// replaceRepo swaps repo's rows for rs where its first row was (appends if
+// new; rs nil removes it).
+func replaceRepo(rows []row.Row, repo string, rs []row.Row) []row.Row {
+	out := make([]row.Row, 0, len(rows)+len(rs))
+	placed := false
+	for _, r := range rows {
+		if r.RepoPath != repo {
+			out = append(out, r)
+		} else if !placed {
+			out, placed = append(out, rs...), true
+		}
+	}
+	if !placed {
+		out = append(out, rs...)
+	}
+	return out
+}
+
+func rowKey(r row.Row) string { return r.RepoPath + "\x00" + r.Branch + "\x00" + r.WorktreePath }
+
+// keepCursor runs change, then puts the cursor back on the same group and
+// row, so streamed updates never move the selection (spec §2).
+func (m *Model) keepCursor(change func()) {
+	gs := m.groups()
+	var gname, key string
+	if m.gcur < len(gs) {
+		gname = gs[m.gcur].name
+		if m.icur < len(gs[m.gcur].rows) {
+			key = rowKey(gs[m.gcur].rows[m.icur])
+		}
+	}
+	change()
+	gs = m.groups()
+	for gi, g := range gs {
+		if g.name != gname {
+			continue
+		}
+		m.gcur, m.icur = gi, min(m.icur, max(len(g.rows)-1, 0))
+		for i, r := range g.rows {
+			if rowKey(r) == key {
+				m.icur = i
+			}
+		}
+		return
+	}
+	m.gcur, m.icur = min(m.gcur, max(len(gs)-1, 0)), 0 // group emptied
+}
+
 var (
 	cDim    = lipgloss.Color("243")
 	cAccent = lipgloss.Color("213")
@@ -141,7 +209,7 @@ var (
 func (m Model) View() string {
 	gs := m.groups()
 	header := title.Render("arborist") + dim.Render(m.status())
-	footer := dim.Render("tab/h/l pane  j/k move  q quit")
+	footer := dim.Render("tab/h/l pane  j/k move  r rescan  q quit")
 	if len(gs) == 0 {
 		if m.scanning {
 			return header + "\n\n" + footer
@@ -198,9 +266,13 @@ func (m Model) View() string {
 }
 
 func (m Model) status() string {
-	s := fmt.Sprintf("  %d repos · %d rows", m.repos, len(m.rows))
+	repos := map[string]bool{}
+	for _, r := range m.rows {
+		repos[r.RepoPath] = true
+	}
+	s := fmt.Sprintf("  %d repos · %d rows", len(repos), len(m.rows))
 	if m.scanning {
-		s = fmt.Sprintf("  scanning… %d repos · %d rows", m.repos, len(m.rows))
+		s = fmt.Sprintf("  scanning… %d updated · %d repos · %d rows", m.checked, len(repos), len(m.rows))
 	}
 	if m.errs > 0 {
 		s += fmt.Sprintf(" · %d repos unreadable by git", m.errs)

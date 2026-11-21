@@ -43,6 +43,7 @@ type walker struct {
 	skipPaths  map[string]bool
 	mounts     map[string]bool
 	onRepo     func(root string)
+	full       bool
 	unreadable atomic.Int64
 	seen       sync.Map
 }
@@ -50,10 +51,14 @@ type walker struct {
 // FastPass walks roots without descending into repos ("stop at repo",
 // ~0.35 s for all of home) and calls onRepo once per main repo root, from
 // many goroutines. Returns the number of folders it could not read.
+func FastPass(roots []string, onRepo func(root string)) int { return Walk(roots, false, onRepo) }
+
+// Walk is FastPass, or with full set, the full walk (spec §2): it also
+// descends into repo and worktree trees, so nested repos are found (~3 s).
 // ponytail: no per-dir entry cap; add fastwalk.ErrSkipFiles past ~50k entries if a huge flat dir shows up outside the skip list.
-func FastPass(roots []string, onRepo func(root string)) int {
+func Walk(roots []string, full bool, onRepo func(root string)) int {
 	home, _ := os.UserHomeDir()
-	w := &walker{skipPaths: map[string]bool{}, mounts: mountPoints(), onRepo: onRepo}
+	w := &walker{skipPaths: map[string]bool{}, mounts: mountPoints(), onRepo: onRepo, full: full}
 	for _, p := range skipHomePaths {
 		w.skipPaths[filepath.Join(home, p)] = true
 	}
@@ -79,7 +84,7 @@ func (w *walker) visit(root, path string, d fs.DirEntry, err error) error {
 	if !d.IsDir() { // files and symlinks: never followed
 		return nil
 	}
-	if path != root && (skipNames[d.Name()] || w.skipPaths[path] || w.mounts[path]) {
+	if path != root && (skipNames[d.Name()] || w.skipPaths[path] || w.mounts[path] || d.Name() == ".git") {
 		return fastwalk.SkipDir
 	}
 	gitPath := filepath.Join(path, ".git")
@@ -89,7 +94,7 @@ func (w *walker) visit(root, path string, d fs.DirEntry, err error) error {
 	}
 	if fi.IsDir() {
 		w.repo(path)
-		return fastwalk.SkipDir
+		return w.stop()
 	}
 	if fi.Mode().IsRegular() {
 		// Linked worktree or submodule. A worktree's main repo may sit outside
@@ -97,9 +102,17 @@ func (w *walker) visit(root, path string, d fs.DirEntry, err error) error {
 		if main := mainRepoOf(gitPath); main != "" {
 			w.repo(main)
 		}
-		return fastwalk.SkipDir
+		return w.stop()
 	}
 	return nil
+}
+
+// stop: the fast pass stops at a repo; the full walk keeps going.
+func (w *walker) stop() error {
+	if w.full {
+		return nil
+	}
+	return fastwalk.SkipDir
 }
 
 func (w *walker) repo(root string) {
