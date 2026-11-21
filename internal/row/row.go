@@ -37,7 +37,7 @@ type Row struct {
 
 	Locked, InUse bool
 
-	Status  string   // worst status, e.g. "Merged", "Dirty"
+	Status  string // worst status, e.g. "Merged", "Dirty"
 	Bucket  Bucket
 	Reasons []string // every reason, for the details pane
 }
