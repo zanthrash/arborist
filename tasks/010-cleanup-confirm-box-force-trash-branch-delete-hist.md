@@ -1,7 +1,7 @@
 ---
 title: "Cleanup: confirm box, force, Trash, branch delete, history log"
 id: "010"
-status: pending
+status: in-progress
 priority: critical
 effort: large
 type: feature
@@ -18,13 +18,13 @@ created_at: "2026-11-20"
 
 ## Tasks
 
-- [ ] Confirm box: lists rows, Trash size, branch count; skips Review-needing-force unless `f`; always skips Protected
-- [ ] Write `refs/arborist/trash/<branch>`
-- [ ] NSFileManager `trashItemAtURL:resultingItemURL:` via purego; log returned path; `~/.Trash` rename fallback
-- [ ] Forced locked → `git worktree unlock` first
-- [ ] `git worktree prune`, `git branch -D`
-- [ ] Append `history.jsonl` line (all §9 fields)
-- [ ] Optimistic: rows vanish, ✓/✗ per row; re-check affected repos only
+- [x] Confirm box: lists rows, Trash size, branch count; skips Review-needing-force unless `f`; always skips Protected
+- [x] Write `refs/arborist/trash/<branch>`
+- [x] NSFileManager `trashItemAtURL:resultingItemURL:` via purego; log returned path; `~/.Trash` rename fallback
+- [x] Forced locked → `git worktree unlock` first
+- [x] `git worktree prune`, `git branch -D`
+- [x] Append `history.jsonl` line (all §9 fields)
+- [x] Optimistic: rows vanish, ✓/✗ per row; re-check affected repos only
 
 ## Acceptance Criteria
 
