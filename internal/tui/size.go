@@ -267,5 +267,5 @@ func (m Model) footerLine() string {
 	if m.toast != "" {
 		return lipgloss.NewStyle().Foreground(cAccent).Render(m.toast)
 	}
-	return dim.Render("tab/h/l pane  j/k move  space mark  a mark ready  u unmark  s sort  g group  r rescan  q quit")
+	return dim.Render("tab/h/l pane  j/k move  space mark  a mark ready  u unmark  x clean  s sort  g group  r rescan  q quit")
 }

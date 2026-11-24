@@ -42,6 +42,8 @@ type Model struct {
 	pr prState // PR column (pr.go)
 
 	triage // sort, group, marks, sizes (sortgroup.go, marks.go, size.go)
+
+	clean cleanState // x: confirm box + running batch (cleanup.go)
 }
 
 func New(rows []row.Row) Model { return Model{rows: rows, w: 120, h: 30} }
@@ -86,6 +88,9 @@ func (m Model) groups() []group { return m.grouped() }
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	var done bool
+	if m, cmd, done = m.cleanUpdate(msg); done {
+		return m, cmd
+	}
 	if m, cmd, done = m.triageUpdate(msg); done {
 		return m, cmd
 	}
@@ -102,7 +107,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case scanMsg:
 		if msg.Done {
 			m.scanning, m.unreadable = false, msg.Unreadable
-			return m, tea.Batch(checkInUse(m.rows), m.prFetch())
+			return m, tea.Batch(checkInUse(m.rows), m.prFetch(), m.afterScanDone())
 		}
 		m.checked++
 		switch {
@@ -220,6 +225,9 @@ func (m Model) View() string {
 	gs := m.groups()
 	header := title.Render("arborist") + dim.Render(m.status()) + m.triageStatus() + m.sortGroupLabel()
 	footer := m.footerLine()
+	if m.clean.box != nil {
+		return header + "\n" + m.confirmView() + "\n" + footer
+	}
 	if len(gs) == 0 {
 		if m.scanning {
 			return header + "\n\n" + footer
