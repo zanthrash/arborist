@@ -1,13 +1,14 @@
 ---
 title: "Cleanup: confirm box, force, Trash, branch delete, history log"
 id: "010"
-status: in-progress
+status: completed
 priority: critical
 effort: large
 type: feature
 dependencies: ["007", "009"]
 tags: ["hitl"]
 created_at: "2026-11-20"
+completed_at: 2026-11-24
 ---
 
 # Cleanup: confirm box, force, Trash, branch delete, history log
