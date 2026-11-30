@@ -10,6 +10,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+	"golang.org/x/sys/unix"
 )
 
 var loadFoundation = sync.OnceValue(func() error {
@@ -74,3 +75,7 @@ func goString(ns objc.ID) string {
 	}
 	return string(b)
 }
+
+// renameExcl moves from → to but never replaces anything at to (closes the
+// check-then-move race on undo).
+func renameExcl(from, to string) error { return unix.RenamexNp(from, to, unix.RENAME_EXCL) }

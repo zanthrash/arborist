@@ -44,6 +44,7 @@ type Model struct {
 	triage // sort, group, marks, sizes (sortgroup.go, marks.go, size.go)
 
 	clean cleanState // x: confirm box + running batch (cleanup.go)
+	undo  undoState  // U: undo box + running restore (undo.go)
 }
 
 func New(rows []row.Row) Model { return Model{rows: rows, w: 120, h: 30} }
@@ -88,6 +89,11 @@ func (m Model) groups() []group { return m.grouped() }
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	var done bool
+	if m.clean.box == nil { // an open cleanup box owns the keys
+		if m, cmd, done = m.undoUpdate(msg); done {
+			return m, cmd
+		}
+	}
 	if m, cmd, done = m.cleanUpdate(msg); done {
 		return m, cmd
 	}
@@ -228,6 +234,9 @@ func (m Model) View() string {
 	if m.clean.box != nil {
 		return header + "\n" + m.confirmView() + "\n" + footer
 	}
+	if m.undo.box != nil {
+		return header + "\n" + m.undoView() + "\n" + footer
+	}
 	if len(gs) == 0 {
 		if m.scanning {
 			return header + "\n\n" + footer
@@ -270,6 +279,9 @@ func (m Model) View() string {
 		name := r.Branch
 		if name == "" {
 			name = "(detached " + short(r.Head) + ")"
+		}
+		if m.undo.restored[markKey(r)] {
+			name = "↩ " + name // restored, until the next rescan
 		}
 		mid = append(mid, line(fmt.Sprintf(" %s %-28s %-12s %-8s %-12s %s %s", dot, trunc(name, 28), trunc(r.Repo, 12), badges(r), m.pr.cell(r), dim.Render(fmt.Sprintf("%-5s", age(r.LastCommit))), m.sizeCell(r)),
 			mw, i == m.icur && m.focus == paneItems))

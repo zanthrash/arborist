@@ -26,6 +26,12 @@ type Entry struct {
 	RemoteDeleted bool      `json:"remote_deleted,omitempty"`
 	Error         string    `json:"error,omitempty"` // partial cleanup: what failed
 	Restore       string    `json:"restore"`         // shell commands that undo it by hand
+
+	// Set by undo (task 012). An attempted item is never retried by `U`, so
+	// pressing it again steps further back; Restore still works by hand.
+	Undone     bool      `json:"undone,omitempty"`
+	UndoneAt   time.Time `json:"undone_at,omitempty"`
+	UndoFailed string    `json:"undo_failed,omitempty"` // why it couldn't come back
 }
 
 // HistoryPath is overridable for tests.

@@ -49,8 +49,8 @@ func (m Model) cleanUpdate(msg tea.Msg) (Model, tea.Cmd, bool) {
 			return m, nil, false
 		}
 		switch {
-		case m.clean.running:
-			m.toast = "a cleanup is already running"
+		case m.clean.running || m.undo.running:
+			m.toast = "wait for the current cleanup or undo to finish"
 		case len(m.Marked()) == 0:
 			m.toast = "nothing marked — space to mark, a to mark everything ready"
 		default:
@@ -132,17 +132,21 @@ func (m Model) onCleaned(msg cleanMsg) (Model, tea.Cmd, bool) {
 	}
 	m.clean.running = false
 	m.toast = m.progress()
-	// Re-check only what changed: the fingerprint refresh re-reads just the
-	// repos we touched (spec §8). Failed rows come back with it.
+	return m, m.rescanAfterChange(), true
+}
+
+// rescanAfterChange re-checks only what changed: the fingerprint refresh
+// re-reads just the repos we touched (spec §8). Failed rows come back with it.
+func (m *Model) rescanAfterChange() tea.Cmd {
 	if m.start == nil {
-		return m, nil, true
+		return nil
 	}
 	if m.scanning {
 		m.clean.rescan = true
-		return m, nil, true
+		return nil
 	}
 	m.scanning = true
-	return m, startScan(m.start), true
+	return startScan(m.start)
 }
 
 // afterScanDone is called when a scan ends: run the rescan cleanup asked for.
