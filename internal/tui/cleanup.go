@@ -20,6 +20,15 @@ type cleanState struct {
 	total   int
 	ok, bad []string // finished rows, for the progress line
 	rescan  bool     // rescan once the current scan ends
+
+	deleteRemote bool // config delete_remote; kept across batches
+}
+
+// WithDeleteRemote turns on config delete_remote: cleanup also deletes the
+// branch each row tracks on its remote.
+func (m Model) WithDeleteRemote(on bool) Model {
+	m.clean.deleteRemote = on
+	return m
 }
 
 type confirmBox struct {
@@ -102,16 +111,17 @@ func (m Model) startClean(do []row.Row, force bool) (Model, tea.Cmd, bool) {
 	})
 	ch := make(chan cleanMsg, len(do)+1)
 	batch := clean.NewBatch()
+	delRemote := m.clean.deleteRemote
 	go func() {
 		// ponytail: one row at a time; parallel per-repo if big batches feel slow.
 		for _, r := range do {
-			_, err := cleanFn(context.Background(), r, force, batch)
+			_, err := cleanFn(context.Background(), r, force, delRemote, batch)
 			ch <- cleanMsg{r: r, err: err}
 		}
 		ch <- cleanMsg{done: true}
 		close(ch)
 	}()
-	m.clean = cleanState{running: true, ch: ch, total: len(do)}
+	m.clean = cleanState{running: true, ch: ch, total: len(do), deleteRemote: delRemote}
 	m.toast = m.progress()
 	return m, waitClean(ch), true
 }
@@ -191,7 +201,7 @@ func (m Model) confirmView() string {
 		}
 	}
 	var size int64
-	wts, branches := 0, 0
+	wts, branches, remotes := 0, 0, 0
 	out = append(out, title.Render(fmt.Sprintf("Clean %d of %d marked?", len(do), len(b.rows))), "")
 	if len(do) > 0 {
 		out = append(out, green.Render(fmt.Sprintf("Will clean (%d)", len(do))))
@@ -210,6 +220,10 @@ func (m Model) confirmView() string {
 			}
 			if r.Branch != "" {
 				branches++
+				// ponytail: count from scan data; Clean re-checks live and may keep some.
+				if r.Upstream != "" && !r.UpstreamGone {
+					remotes++
+				}
 			}
 		}
 	}
@@ -227,13 +241,21 @@ func (m Model) confirmView() string {
 		}
 	}
 	out = append(out, "", fmt.Sprintf("%s to Trash (%d worktrees) · %d branches deleted · logged for undo", human(size), wts, branches))
+	if m.clean.deleteRemote {
+		out = append(out, warn.Render(fmt.Sprintf("Remote branches will be deleted too (%d) — undo will push them back", remotes)))
+	}
 	force := "f force: off"
 	if b.force {
 		force = warn.Render("f force: ON")
 	}
 	out = append(out, dim.Render("y/enter clean · ")+force+dim.Render(" · esc cancel"))
-	if limit := max(m.h-6, 8); len(out) > limit { // keep the size + keys lines
-		out = append(append(out[:limit-3:limit-3], dim.Render(fmt.Sprintf(" … %d more lines", len(out)-limit+1))), out[len(out)-2:]...)
+	tail := 2 // size (+ remote warning) + keys lines always shown
+	if m.clean.deleteRemote {
+		tail = 3
+	}
+	if limit := max(m.h-6, 8); len(out) > limit {
+		cut := limit - tail - 1
+		out = append(append(out[:cut:cut], dim.Render(fmt.Sprintf(" … %d more lines", len(out)-cut-tail))), out[len(out)-tail:]...)
 	}
 	box := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(cAccent).Padding(0, 1).
 		MaxWidth(m.w).Render(strings.Join(out, "\n"))

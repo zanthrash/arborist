@@ -29,7 +29,8 @@ func main() {
 	store := cache.Open(cache.Path(), cfg.Roots)
 	m := tui.NewLive(store.Rows(), func() <-chan scan.Result { return store.Refresh(ctx) }).
 		WithPRs(tui.GitHubPRs(ctx)).
-		WithSizeSink(store.SetSize)
+		WithSizeSink(store.SetSize).
+		WithDeleteRemote(cfg.DeleteRemote)
 	_, err = tea.NewProgram(m, tea.WithAltScreen()).Run()
 	_ = store.Save() // keep sizes measured after the scan finished
 	if err != nil {

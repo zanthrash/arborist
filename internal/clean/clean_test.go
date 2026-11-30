@@ -126,7 +126,7 @@ func TestCleanWorktreeAndRestoreByHand(t *testing.T) {
 	if r.Bucket != row.Cleanable {
 		t.Fatalf("fixture: merged is %s (%v)", r.Status, r.Reasons)
 	}
-	e, err := Clean(context.Background(), r, false, "b1")
+	e, err := Clean(context.Background(), r, false, false, "b1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,18 +178,18 @@ func TestForceRules(t *testing.T) {
 	if !wip.ForceNeeded || wip.Dirty == 0 {
 		t.Fatalf("fixture: wip = %s force=%v", wip.Status, wip.ForceNeeded)
 	}
-	if _, err := Clean(ctx, wip, false, "b"); err == nil {
+	if _, err := Clean(ctx, wip, false, false, "b"); err == nil {
 		t.Fatal("dirty row cleaned without force")
 	}
 	if !exists(filepath.Join(root, "wt-wip")) || len(history(t)) != 0 {
 		t.Fatal("refused clean still changed something")
 	}
-	if _, err := Clean(ctx, wip, true, "b"); err != nil {
+	if _, err := Clean(ctx, wip, true, false, "b"); err != nil {
 		t.Fatalf("forced dirty: %v", err)
 	}
 
 	main := rows["main"]
-	if _, err := Clean(ctx, main, true, "b"); err == nil {
+	if _, err := Clean(ctx, main, true, false, "b"); err == nil {
 		t.Fatal("protected row cleaned with force")
 	}
 
@@ -197,7 +197,7 @@ func TestForceRules(t *testing.T) {
 	if !locked.Locked || !locked.ForceNeeded {
 		t.Fatalf("fixture: locked = %+v", locked.Status)
 	}
-	e, err := Clean(ctx, locked, true, "b")
+	e, err := Clean(ctx, locked, true, false, "b")
 	if err != nil {
 		t.Fatalf("forced locked: %v", err)
 	}
@@ -206,7 +206,7 @@ func TestForceRules(t *testing.T) {
 	}
 
 	lonely := rows["lonely"]
-	if _, err := Clean(ctx, lonely, false, "b"); err != nil {
+	if _, err := Clean(ctx, lonely, false, false, "b"); err != nil {
 		t.Fatalf("branch-only: %v", err)
 	}
 	if g(t, repo, "rev-parse", "refs/arborist/trash/b/lonely") != lonely.Head {
@@ -221,19 +221,19 @@ func TestChangedSinceScanRefuses(t *testing.T) {
 
 	r := rows["merged"]
 	write(t, filepath.Join(root, "wt-merged", "new.txt"), "x") // dirty after the scan
-	if _, err := Clean(ctx, r, true, "b"); err == nil || !strings.Contains(err.Error(), "uncommitted") {
+	if _, err := Clean(ctx, r, true, false, "b"); err == nil || !strings.Contains(err.Error(), "uncommitted") {
 		t.Fatalf("newly dirty: err = %v", err)
 	}
 	os.Remove(filepath.Join(root, "wt-merged", "new.txt"))
 
 	g(t, repo, "worktree", "lock", filepath.Join(root, "wt-merged"))
-	if _, err := Clean(ctx, r, true, "b"); err == nil || !strings.Contains(err.Error(), "locked") {
+	if _, err := Clean(ctx, r, true, false, "b"); err == nil || !strings.Contains(err.Error(), "locked") {
 		t.Fatalf("newly locked: err = %v", err)
 	}
 
 	l := rows["lonely"]
 	g(t, repo, "branch", "-f", "lonely", "HEAD~2")
-	if _, err := Clean(ctx, l, false, "b"); err == nil || !strings.Contains(err.Error(), "since the scan") {
+	if _, err := Clean(ctx, l, false, false, "b"); err == nil || !strings.Contains(err.Error(), "since the scan") {
 		t.Fatalf("moved branch: err = %v", err)
 	}
 	if len(history(t)) != 0 {

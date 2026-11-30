@@ -24,8 +24,11 @@ type Entry struct {
 	BranchDeleted bool      `json:"branch_deleted,omitempty"`
 	Forced        bool      `json:"forced,omitempty"`
 	RemoteDeleted bool      `json:"remote_deleted,omitempty"`
-	Error         string    `json:"error,omitempty"` // partial cleanup: what failed
-	Restore       string    `json:"restore"`         // shell commands that undo it by hand
+	Remote        string    `json:"remote,omitempty"`        // remote the branch tracked, e.g. "origin"; set when delete_remote tried
+	RemoteBranch  string    `json:"remote_branch,omitempty"` // branch name on that remote
+	RemoteSHA     string    `json:"remote_sha,omitempty"`    // where the remote branch pointed when deleted
+	Error         string    `json:"error,omitempty"`         // partial cleanup: what failed
+	Restore       string    `json:"restore"`                 // shell commands that undo it by hand
 }
 
 // HistoryPath is overridable for tests.
@@ -64,6 +67,9 @@ func restoreCmd(e Entry) string {
 	}
 	if e.TrashPath != "" {
 		p = append(p, "git -C "+q(e.Repo)+" worktree repair "+q(e.Worktree))
+	}
+	if e.RemoteDeleted {
+		p = append(p, "git -C "+q(e.Repo)+" push "+q(e.Remote)+" "+q(e.RemoteSHA+":refs/heads/"+e.RemoteBranch))
 	}
 	return strings.Join(p, " && ")
 }
