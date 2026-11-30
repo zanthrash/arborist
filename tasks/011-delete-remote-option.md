@@ -1,13 +1,14 @@
 ---
 title: "delete_remote option"
 id: "011"
-status: pending
+status: completed
 priority: low
 effort: small
 type: feature
 dependencies: ["008", "010"]
 tags: ["afk"]
 created_at: "2026-11-20"
+completed_at: 2026-11-30
 ---
 
 # delete_remote option
@@ -18,9 +19,9 @@ When config `delete_remote = true`, cleanup also deletes the origin branch, and 
 
 ## Tasks
 
-- [ ] `git push origin --delete <branch>` after local delete
-- [ ] Confirm box warning line
-- [ ] Log `remote deleted`
+- [x] `git push origin --delete <branch>` after local delete
+- [x] Confirm box warning line
+- [x] Log `remote deleted`
 
 ## Acceptance Criteria
 

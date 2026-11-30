@@ -50,7 +50,7 @@ func TestCleanupFlow(t *testing.T) {
 	var mu sync.Mutex
 	var cleaned []string
 	var forced []bool
-	cleanFn = func(_ context.Context, r row.Row, force bool, _ string) (clean.Entry, error) {
+	cleanFn = func(_ context.Context, r row.Row, force, _ bool, _ string) (clean.Entry, error) {
 		mu.Lock()
 		defer mu.Unlock()
 		cleaned, forced = append(cleaned, r.Branch), append(forced, force)
@@ -120,5 +120,35 @@ func TestCleanupFlow(t *testing.T) {
 	}
 	if len(m.rows) != 1 || m.rows[0].Branch != "main" {
 		t.Fatalf("left = %+v", m.rows)
+	}
+}
+
+func TestConfirmBoxDeleteRemote(t *testing.T) {
+	var got []bool
+	cleanFn = func(_ context.Context, _ row.Row, _, delRemote bool, _ string) (clean.Entry, error) {
+		got = append(got, delRemote)
+		return clean.Entry{}, nil
+	}
+	t.Cleanup(func() { cleanFn = clean.Clean })
+	rows := []row.Row{
+		{RepoPath: "/r", Repo: "r", Branch: "a", Head: "1", Bucket: row.Cleanable, Status: "Merged", Upstream: "refs/remotes/origin/a"},
+		{RepoPath: "/r", Repo: "r", Branch: "b", Head: "2", Bucket: row.Cleanable, Status: "Merged"},
+	}
+	const line = "Remote branches will be deleted too (1) — undo will push them back"
+	for _, on := range []bool{false, true} {
+		got = nil
+		m := New(rows).WithDeleteRemote(on)
+		for _, r := range rows {
+			m.setMark(r, true)
+		}
+		m, _ = key(m, "x")
+		if strings.Contains(m.View(), line) != on {
+			t.Errorf("delete_remote=%v: warning shown=%v", on, !on)
+		}
+		m, cmd := key(m, "y")
+		drain(t, m, cmd) // rows cleaned one by one; got is read only after the batch ends
+		if len(got) != 2 || got[0] != on || got[1] != on {
+			t.Errorf("delete_remote=%v: cleanFn got %v", on, got)
+		}
 	}
 }
