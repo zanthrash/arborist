@@ -8,7 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -105,12 +107,36 @@ func CanRestore(ctx context.Context, e Entry) string {
 	return remoteCheck(ctx, e)
 }
 
-// remoteCheck: hook for delete_remote (task 011) — pushing a branch back
-// needs the network. Nothing to check until remote deletes exist.
-var remoteCheck = func(context.Context, Entry) string { return "" }
+// remoteCheck: a deleted remote branch can come back only if we can reach
+// the remote and the name is free there (or already back where it was).
+func remoteCheck(ctx context.Context, e Entry) string {
+	if !e.RemoteDeleted {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", "-C", e.Repo, "ls-remote", "--exit-code", e.Remote, "refs/heads/"+e.RemoteBranch)
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	out, err := cmd.Output()
+	var exit *exec.ExitError
+	switch {
+	case err == nil && strings.HasPrefix(string(out), e.RemoteSHA):
+		return "" // already back
+	case err == nil:
+		return "can't restore: " + e.Remote + "/" + e.RemoteBranch + " exists again with other commits"
+	case errors.As(err, &exit) && exit.ExitCode() == 2:
+		return "" // not there: free to push
+	}
+	return "can't restore: offline, remote branch needs pushing back (try U later or the restore command)"
+}
 
-// remotePush puts a deleted remote branch back (set with task 011).
-var remotePush = func(context.Context, Entry) error { return nil }
+// remotePush puts the remote branch back where it was; the lease makes the
+// push fail rather than overwrite a branch someone created meanwhile.
+func remotePush(ctx context.Context, e Entry) error {
+	ref := "refs/heads/" + e.RemoteBranch
+	_, err := git(ctx, e.Repo, "push", "--force-with-lease="+ref+":", e.Remote, e.RemoteSHA+":"+ref)
+	return err
+}
 
 // Restore puts one item back fully or not at all (spec §9): every step done
 // is reversed if a later one fails. Never overwrites.

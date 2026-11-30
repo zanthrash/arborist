@@ -15,7 +15,7 @@ func TestUndoBatch(t *testing.T) {
 	ctx := context.Background()
 	merged, lonely := rows["merged"], rows["lonely"]
 	for _, r := range []string{"merged", "lonely"} {
-		if _, err := Clean(ctx, rows[r], false, "b1"); err != nil {
+		if _, err := Clean(ctx, rows[r], false, false, "b1"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -61,11 +61,11 @@ func TestUndoRefusals(t *testing.T) {
 	fakeTrash(t)
 	repo, root, rows := fixture(t)
 	ctx := context.Background()
-	em, err := Clean(ctx, rows["merged"], false, "b1")
+	em, err := Clean(ctx, rows["merged"], false, false, "b1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	el, err := Clean(ctx, rows["lonely"], false, "b1")
+	el, err := Clean(ctx, rows["lonely"], false, false, "b1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestUndoRefusals(t *testing.T) {
 	}
 
 	// Folder path taken: the trashed folder stays in the Trash.
-	ew, err := Clean(ctx, rows["wip"], true, "b2")
+	ew, err := Clean(ctx, rows["wip"], true, false, "b2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,11 +139,11 @@ func TestPrune(t *testing.T) {
 	fakeTrash(t)
 	repo, _, rows := fixture(t)
 	ctx := context.Background()
-	e, err := Clean(ctx, rows["merged"], false, "old")
+	e, err := Clean(ctx, rows["merged"], false, false, "old")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Clean(ctx, rows["lonely"], false, "new"); err != nil {
+	if _, err := Clean(ctx, rows["lonely"], false, false, "new"); err != nil {
 		t.Fatal(err)
 	}
 	if err := Prune(ctx, time.Now().Add(KeepFor+time.Minute)); err != nil { // "old" and "new" both expire
@@ -157,5 +157,39 @@ func TestPrune(t *testing.T) {
 	}
 	if es, _ := ReadHistory(); len(es) != 0 {
 		t.Errorf("expired lines left: %d", len(es))
+	}
+}
+
+func TestUndoPushesRemoteBack(t *testing.T) {
+	fakeTrash(t)
+	repo, origin, rows := remoteFixture(t)
+	ctx := context.Background()
+	e, err := Clean(ctx, rows["pushed"], false, true, "b1")
+	if err != nil || !e.RemoteDeleted {
+		t.Fatalf("clean: %v deleted=%v", err, e.RemoteDeleted)
+	}
+
+	// Remote name taken again by someone else's commit: refused, nothing changes.
+	g(t, origin, "update-ref", "refs/heads/pushed", g(t, origin, "rev-parse", "refs/heads/ahead"))
+	if why := CanRestore(ctx, e); !strings.Contains(why, "exists again") {
+		t.Fatalf("taken remote: %q", why)
+	}
+	if err := Restore(ctx, e); err == nil || g(t, repo, "branch", "--list", "pushed") != "" {
+		t.Fatal("restored despite a taken remote name, or left the local branch behind")
+	}
+	g(t, origin, "update-ref", "-d", "refs/heads/pushed")
+
+	// Unreachable remote: "offline", retry later.
+	g(t, repo, "remote", "set-url", "origin", filepath.Join(t.TempDir(), "nope.git"))
+	if why := CanRestore(ctx, e); !strings.Contains(why, "offline") {
+		t.Fatalf("offline: %q", why)
+	}
+	g(t, repo, "remote", "set-url", "origin", origin)
+
+	if err := Restore(ctx, e); err != nil {
+		t.Fatal(err)
+	}
+	if g(t, origin, "rev-parse", "refs/heads/pushed") != e.RemoteSHA || g(t, repo, "rev-parse", "pushed") != e.SHA {
+		t.Error("remote or local branch not back")
 	}
 }
