@@ -1,13 +1,14 @@
 ---
 title: "Undo last batch with U"
 id: "012"
-status: in-progress
+status: completed
 priority: high
 effort: large
 type: feature
 dependencies: ["010"]
 tags: ["hitl"]
 created_at: "2026-11-20"
+completed_at: 2026-12-01
 ---
 
 # Undo last batch with U
