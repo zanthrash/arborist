@@ -1,7 +1,7 @@
 ---
 title: "README, GoReleaser and Homebrew tap"
 id: "014"
-status: pending
+status: in-progress
 priority: medium
 effort: medium
 type: chore

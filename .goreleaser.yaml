@@ -1,0 +1,38 @@
+version: 2
+
+builds:
+  - main: ./cmd/arb
+    binary: arb
+    env: [CGO_ENABLED=0]
+    goos: [darwin]
+    goarch: [amd64, arm64]
+    ldflags: ["-s -w -X main.version={{.Version}}"]
+
+archives:
+  - name_template: "arb_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [README.md, LICENSE]
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+
+# A Homebrew *formula*, not a cask: brew doesn't quarantine formula binaries,
+# so the unsigned binary runs without notarization (see research/trash-access).
+# ponytail: `brews` is deprecated since GoReleaser v2.10 (casks replace it, but
+# casks get quarantined → Gatekeeper kills unsigned binaries). Revisit if removed.
+brews:
+  - name: arborist
+    repository:
+      owner: zanthrash
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    directory: Formula
+    homepage: https://github.com/zanthrash/arborist
+    description: "Find and safely clean up git worktrees and branches (macOS TUI)"
+    license: MIT
+    install: |
+      bin.install "arb"
+    test: |
+      assert_match version.to_s, shell_output("#{bin}/arb --version")
