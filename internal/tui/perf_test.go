@@ -3,6 +3,8 @@ package tui
 import (
 	"fmt"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"testing"
 	"time"
 
@@ -23,7 +25,7 @@ const (
 const (
 	perfRepos       = 500
 	perfRowsPerRepo = 10
-	keyRuns         = 20 // worst of this many presses per key
+	keyRuns         = 20 // presses per key; the 90th percentile is checked
 )
 
 var perfRoots = []string{"/Users/me"}
@@ -94,15 +96,20 @@ func TestPerfKeys(t *testing.T) {
 	var worst time.Duration
 	for name, msg := range keys {
 		m := base
-		var w time.Duration
+		runtime.GC() // don't bill one key for the previous key's garbage
+		ds := make([]time.Duration, 0, keyRuns)
 		for range keyRuns {
 			t0 := time.Now()
 			nm, _ := m.Update(msg)
 			m = nm.(Model)
 			_ = m.View()
-			w = max(w, time.Since(t0))
+			ds = append(ds, time.Since(t0))
 			m.scanning = false // let r start a scan again next run
 		}
+		// ponytail: 90th percentile (drops the 2 slowest of 20): shared CI
+		// runners spike on one run; real slowness shows on every run.
+		slices.Sort(ds)
+		w := ds[len(ds)*9/10-1]
 		if w > raceSlowdown*keyLimit {
 			t.Errorf("key %q: worst %v (limit %v)", name, w, keyLimit)
 		}
