@@ -27,7 +27,7 @@ brews:
     repository:
       owner: zanthrash
       name: homebrew-tap
-      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}" # gh auth token --user zanthrash (see README: Releasing)
     directory: Formula
     homepage: https://github.com/zanthrash/arborist
     description: "Find and safely clean up git worktrees and branches (macOS TUI)"

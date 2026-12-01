@@ -189,6 +189,18 @@ Only `github.com` remotes named `origin` are looked up (no GitHub Enterprise, no
 | Set-aside worktree records (undo, 30 days) | `.git/arborist-trash/…` in each repo |
 | Cleaned folders | the macOS Trash |
 
+## Releasing
+
+From a clean `main`, using the zanthrash GitHub login (the same one `gitzan` uses; nothing is stored):
+
+```sh
+git tag v0.1.0 && gitzan push origin v0.1.0
+GITHUB_TOKEN=$(gh auth token --user zanthrash) HOMEBREW_TAP_TOKEN=$(gh auth token --user zanthrash) \
+  go run github.com/goreleaser/goreleaser/v2@latest release --clean
+```
+
+This builds both macOS binaries, creates the GitHub release, and updates `Formula/arborist.rb` in `zanthrash/homebrew-tap`.
+
 ## License
 
 MIT
